@@ -38,8 +38,8 @@ The build prints:
   Midterm · 9 questions · 2 versions · 20 points
   ✓ Drew <regression>, <classification> (seed 485337375)
     F2026/sortes.lock
-    F2026/PDFs/midterm-A.pdf, F2026/PDFs/midterm-B.pdf
-    F2026/PDFs/midterm-A-sol.pdf, F2026/PDFs/midterm-B-sol.pdf
+    F2026/PDFs/midterm-A.pdf, midterm-B.pdf
+    F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
 ```
 
 The course now looks like this:
@@ -241,8 +241,8 @@ Building again keeps everything:
   Midterm · 9 questions · 2 versions · 20 points
   ✓ Kept the draw in sortes.lock
     F2026/sortes.lock
-    F2026/PDFs/midterm-A.pdf, F2026/PDFs/midterm-B.pdf
-    F2026/PDFs/midterm-A-sol.pdf, F2026/PDFs/midterm-B-sol.pdf
+    F2026/PDFs/midterm-A.pdf, midterm-B.pdf
+    F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
 ```
 
 So you can fix the bank and the template and rebuild as often as you like.
@@ -322,7 +322,7 @@ The build then updates the key for the paper the students hold and re-renders on
   ✓ midterm was given on 2026-11-20; its questions stay as printed
   ! Answer key changed in version A: 5 C→B
   ! Answer key changed in version B: 8 B→A
-    F2026/PDFs/midterm-A-sol.pdf, F2026/PDFs/midterm-B-sol.pdf
+    F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
 ```
 
 Use the new solutions to regrade.

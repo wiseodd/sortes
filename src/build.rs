@@ -61,13 +61,7 @@ pub fn run(exam_path: &Path, redraw: bool, seed: Option<u64>) -> Result<()> {
 
         // The solutions follow the fixes; the printed copies stay as given.
         render(&files, &exam, &["sol"])?;
-        let sols: Vec<String> = exam
-            .version_names()
-            .iter()
-            .map(|v| show(&files.pdf(&exam, v, "sol")))
-            .collect();
-
-        eprintln!("    {}", sols.join(", "));
+        eprintln!("    {}", list(&files, &exam, "sol"));
         return Ok(());
     }
 
@@ -168,16 +162,13 @@ fn list(f: &Files, exam: &Exam, mode: &str) -> String {
         .map(|v| f.pdf(exam, v, mode))
         .collect();
 
+    // The folder once, then just the file names.
+    let name = |p: &Path| p.file_name().unwrap().to_string_lossy().to_string();
     match files.as_slice() {
         [one] => show(one),
-        [first, .., last] if files.len() > 2 => {
-            format!(
-                "{} … {}",
-                show(first),
-                last.file_name().unwrap().to_string_lossy()
-            )
-        }
-        _ => files.iter().map(|p| show(p)).collect::<Vec<_>>().join(", "),
+        [first, second] => format!("{}, {}", show(first), name(second)),
+        [first, .., last] => format!("{} … {}", show(first), name(last)),
+        [] => String::new(),
     }
 }
 

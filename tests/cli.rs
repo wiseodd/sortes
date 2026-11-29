@@ -337,7 +337,7 @@ fn builds_the_example_and_rebuilds_without_changes() {
         r.err
     );
     assert!(
-        r.err.contains("PDFs/midterm-A.pdf, PDFs/midterm-B.pdf"),
+        r.err.contains("PDFs/midterm-A.pdf, midterm-B.pdf\n"),
         "{}",
         r.err
     );
@@ -568,6 +568,10 @@ fn given_exam_keeps_the_paper() {
     let out = d.ok(&["build", "c/T/quiz.typ"]);
     assert!(
         out.contains("quiz was given on 2020-01-01; its questions stay as printed"),
+        "{out}"
+    );
+    assert!(
+        out.ends_with("    c/T/PDFs/quiz-A-sol.pdf, quiz-B-sol.pdf\n"),
         "{out}"
     );
 
