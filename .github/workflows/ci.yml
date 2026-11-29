@@ -52,7 +52,7 @@ jobs:
           typst-version: ${{ matrix.typst }}
       - run: typst --version
       - run: make test
-  # Build only. The docs site must not go online yet, so nothing here deploys.
+  # Build only. Cloudflare Pages deploys the site from main.
   docs:
     runs-on: ubuntu-24.04
     steps:

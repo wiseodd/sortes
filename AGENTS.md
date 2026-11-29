@@ -12,12 +12,10 @@ and output, so treat both as stable.
 - `src/`: the `sortes` command (Rust, one binary, no library).
   - `main.rs`: the CLI (`init`, `term`, `build`).
   - `init.rs`: `sortes init` (course: `bank.typ`, `typst.toml`) and
-    `sortes term` (term folder, `sortes.lock`, an example exam for a course's
-    first term).
-  - `build.rs`: `sortes build`: past terms stay frozen, given exams keep the
-    printed paper (only the key and `-sol` PDFs follow bank fixes), everything
-    else draws once and keeps its draw. Also the key and points change
-    reports and the ID rename guard.
+    `sortes term` (term directory, empty `sortes.lock`).
+  - `build.rs`: `sortes build`: past terms and given exams stay frozen,
+    everything else draws once and keeps its draw. Also the key and points
+    change reports and the ID rename guard.
   - `draw.rs`: drawing (within-term exclusion, past-term avoidance up to
     `repeats:`, oldest first), points, versions and answer-letter balance,
     keeping printed choice orders through edits.
@@ -29,13 +27,14 @@ and output, so treat both as stable.
 - `typst/`: the `@local/sortes` Typst package, embedded in the binary and
   installed into the Typst package path on `init`, `term` and `build`. Bump
   `PKG_VERSION` in `typst.rs`, `typst/typst.toml` and the imports in
-  `templates/` together.
-- `templates/`: what `init` and `term` write.
+  `templates/` and `tests/midterm.typ` together.
+- `templates/`: what `init` writes.
 - `tests/cli.rs`: end-to-end tests running the real binary and the real
-  `typst` on temporary courses, with `TYPST_PACKAGE_PATH` in a temp folder.
+  `typst` on temporary courses, with `TYPST_PACKAGE_PATH` in a temp directory.
   Without `typst` on PATH they skip; `SORTES_REQUIRE_TYPST=1` (set in CI)
   makes that a failure. They must pass with Typst 0.14.x and 0.15.x.
-- `docs/`: the docs site (Astro Starlight, built with Bun). Not deployed yet.
+- `docs/`: the docs site (Astro Starlight, built with Bun), deployed to
+  <https://sortes.kristia.de> by Cloudflare Pages from `main`.
   Pages are in `docs/src/content/docs/`.
 
 ## Commands
@@ -65,7 +64,7 @@ make docs-serve  # live preview at localhost:4321
   one, and keep old locks readable. Bump `lock::FORMAT` only for a change
   old versions can't read.
 - **Keep the settled behavior.** Within-term exclusion, past-term avoidance,
-  frozen past terms, given exams keeping their paper, printed choice orders
+  frozen past terms and given exams, printed choice orders
   surviving edits, replacements taking slot, letter and points, permanent
   IDs: change these only on purpose, with tests.
 - **Output wording is UX.** Messages were tuned with instructors; tests check
@@ -80,6 +79,8 @@ make docs-serve  # live preview at localhost:4321
   with a blank line between them. Don't leave single lines on their own.
 - Comments: short, plain, impersonal, and only where the code doesn't say it.
   No marketing words.
+- American English spelling everywhere: code, comments, messages, docs
+  ("labeled", "recognize", "behavior"). Say "directory", never "folder".
 
 ## Git
 

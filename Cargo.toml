@@ -7,8 +7,8 @@ license = "MIT"
 readme = "README.md"
 repository = "https://github.com/wiseodd/sortes"
 homepage = "https://sortes.kristia.de"
-keywords = ["exam", "typst", "quiz", "teaching", "gradescope"]
-categories = ["command-line-utilities", "text-processing"]
+# Released on PyPI only (uv tool install sortes), never on crates.io.
+publish = false
 include = ["/src/**", "/typst/**", "/templates/**", "/README.md", "/LICENSE"]
 
 [dependencies]

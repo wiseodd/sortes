@@ -53,7 +53,7 @@
   xs
 }
 
-// The words in some content, for recognising a question after edits.
+// The words in some content, for recognizing a question after edits.
 #let _plain(c) = {
   if c == none { return "" }
   if type(c) == str { return c }
@@ -86,13 +86,13 @@
 
 // Render one question. `perm.at(i)` is the original index of the choice shown
 // at position i.
-#let _render(d, perm: none, points: none, show-id: false, paper: none) = {
+#let _render(d, perm: none, points: none, show-id: false) = {
   _qcounter.step()
   context {
     let sol = solution()
     let n = d.choices.len()
-    let stale = paper == none and perm != none and perm.sorted() != range(n)
-    let perm = if paper != none { paper } else if perm == none or stale { range(n) } else { perm }
+    let stale = perm != none and perm.sorted() != range(n)
+    let perm = if perm == none or stale { range(n) } else { perm }
     let multi = d.correct.len() > 1
     let head = {
       if points != none {
@@ -122,10 +122,10 @@
             column-gutter: 0.55em,
             _bubble(
               if _choices.get() == "lettered" { _letters.at(i) },
-              sol and j != none and j in d.correct,
+              sol and j in d.correct,
               square: multi,
             ),
-            if j == none { text(fill: luma(120))[_(removed from the bank since this exam was given)_] } else { d.choices.at(j) },
+            d.choices.at(j),
           ))
         )
       } else if d.form == "blank" {
@@ -299,12 +299,12 @@
 }
 
 /// Set up an exam. `bank` is your bank file, passed with `include`; `lock` is
-/// the folder's `sortes.lock`, passed with `json`. `title` names the exam; it
+/// the directory's `sortes.lock`, passed with `json`. `title` names the exam; it
 /// isn't printed (your template prints what it likes, e.g. from `summary()`),
 /// and it tells exams with the same draws apart.
 ///
 /// `repeats` is how many questions, as a share of the exam, may be expected
-/// to repeat from exams in past terms (sibling folders). `sortes build` avoids
+/// to repeat from exams in past terms (sibling directories). `sortes build` avoids
 /// the newest past exams' questions only as far as needed to stay under it.
 /// `memory` is how many of the most recent past terms count; questions from
 /// older terms are fresh again. `none` counts every past term.
@@ -475,7 +475,7 @@
       }
     } else if items == none {
       let n = qs.values().filter(d => d.section == req.section).len()
-      assert(n > 0, message: "sortes: no questions under a heading labelled <" + req.section + "> in the bank")
+      assert(n > 0, message: "sortes: no questions under a heading labeled <" + req.section + "> in the bank")
     }
     if items == none {
       if req.at("sortes-tag") == "pick" {
@@ -488,28 +488,19 @@
         }
       }
     } else {
-      // Where this request's questions start in the version's numbering.
-      let start = entry.versions.at(version()).slice(0, i).map(b => b.len()).sum(default: 0)
-      let recorded = entry.at("key", default: (:)).at(version(), default: ())
-      for (k, it) in items.enumerate() {
+      for it in items {
         if it.id in qs {
-          _render(
-            qs.at(it.id),
-            perm: it.perm,
-            paper: it.at("paper", default: none),
-            points: entry.points.at(it.id, default: none),
-          )
+          _render(qs.at(it.id), perm: it.perm, points: entry.points.at(it.id, default: none))
         } else {
           _qcounter.step()
-          let letter = recorded.at(start + k, default: "")
-          _note[#context _qcounter.display(). #raw("<" + it.id + ">") is no longer in the bank.#if letter != "" [ Its answer on the paper: *#letter*.]]
+          _note[#context _qcounter.display(). #raw("<" + it.id + ">") is no longer in the bank.]
         }
       }
     }
   }
 }
 
-/// Draw `n` unused questions from the bank section labelled `section`.
+/// Draw `n` unused questions from the bank section labeled `section`.
 /// `min: (compute: 2)` asks for at least that many of a kind.
 #let draw(section, n, min: (:)) = {
   assert(type(section) == label, message: "sortes: draw from a section label: #draw(<regression>, 5)")

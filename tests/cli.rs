@@ -38,7 +38,7 @@ macro_rules! need_typst {
     };
 }
 
-/// A temporary folder holding a course and its own Typst package path.
+/// A temporary directory holding a course and its own Typst package path.
 struct Dir(PathBuf);
 
 impl Dir {
@@ -88,7 +88,7 @@ impl Dir {
         serde_json::from_str(&self.read(rel)).unwrap()
     }
 
-    /// Run sortes in `cwd` (relative to the folder).
+    /// Run sortes in `cwd` (relative to the directory).
     fn run_in(&self, cwd: &str, args: &[&str]) -> Run {
         self.run_with(cwd, args, &[])
     }
@@ -168,6 +168,9 @@ fn bank(sections: &[(&str, usize)]) -> String {
     out
 }
 
+/// A midterm over the starter bank: picks, draws and a `min:`.
+const MIDTERM: &str = include_str!("midterm.typ");
+
 /// An exam file with these `sortes.with` settings and body.
 fn exam(settings: &str, body: &str) -> String {
     format!(
@@ -246,25 +249,20 @@ fn init_and_term_scaffold_a_course() {
     assert!(!out.contains("Installed"), "{out}");
     assert_eq!(d.read("c/bank.typ"), "// mine\n");
 
+    // A term is a directory with an empty lock; its exams are yours to write.
     let out = d.ok(&["term", "c/W2027"]);
-    assert!(
-        out.contains("✔ midterm.typ") && out.contains("✔ sortes.lock"),
-        "{out}"
-    );
-    assert!(out.contains("sortes build c/W2027/midterm.typ"), "{out}");
+    assert!(out.contains("✔ sortes.lock"), "{out}");
+    assert!(out.contains("sortes build c/W2027/<exam>.typ"), "{out}");
     assert_eq!(
         d.lock("c/W2027/sortes.lock"),
         serde_json::json!({"sortes": 2, "exams": {}})
     );
-
-    // Only a course's first term gets the example exam.
-    let out = d.ok(&["term", "c/S2027"]);
-    assert!(!d.path("c/S2027/midterm.typ").exists());
-    assert!(out.contains("sortes build c/S2027/<exam>.typ"), "{out}");
+    let files: Vec<_> = std::fs::read_dir(d.path("c/W2027")).unwrap().collect();
+    assert_eq!(files.len(), 1);
 
     let out = d.fail(&["term", "elsewhere/W2027"]);
     assert!(
-        out.contains("there's no course here (no bank.typ next to W2027).\n    Create one with:  sortes init <folder>"),
+        out.contains("there's no course here (no bank.typ next to W2027).\n    Create one with:  sortes init <directory>"),
         "{out}"
     );
 }
@@ -277,6 +275,7 @@ fn build_errors_without_typst_or_exam() {
 
     d.ok(&["init", "c"]);
     d.ok(&["term", "c/W2027"]);
+    d.write("c/W2027/midterm.typ", MIDTERM);
     let r = Command::new(env!("CARGO_BIN_EXE_sortes"))
         .args(["build", "c/W2027/midterm.typ"])
         .current_dir(&d.0)
@@ -294,11 +293,12 @@ fn build_errors_without_typst_or_exam() {
 }
 
 #[test]
-fn builds_the_example_and_rebuilds_without_changes() {
+fn builds_an_exam_and_rebuilds_without_changes() {
     need_typst!();
     let d = Dir::new();
     d.ok(&["init", "c"]);
     d.ok(&["term", "c/W2027"]);
+    d.write("c/W2027/midterm.typ", MIDTERM);
 
     let out = d.ok(&["build", "c/W2027/midterm.typ"]);
     assert!(
@@ -328,7 +328,7 @@ fn builds_the_example_and_rebuilds_without_changes() {
     assert_eq!(points, 20.0);
     assert_eq!(v["exams"]["midterm"]["points"]["normal-eq-derive"], 4.0);
 
-    // From inside the term folder, nothing changes.
+    // From inside the term directory, nothing changes.
     let r = d.run_in("c/W2027", &["build", "midterm.typ"]);
     assert!(r.ok, "{}", r.err);
     assert!(
@@ -535,7 +535,7 @@ fn moved_answer_before_the_exam_updates_the_key() {
 }
 
 #[test]
-fn given_exam_keeps_the_paper() {
+fn given_exam_is_frozen() {
     need_typst!();
     let d = Dir::new();
     course(&d, &bank(&[("s", 6)]), "T");
@@ -543,17 +543,17 @@ fn given_exam_keeps_the_paper() {
         "c/T/quiz.typ",
         &exam(
             "versions: 2, date: \"2020-01-01\"",
-            "#pick(<s1>, <s2>, <s3>)",
+            "#pick(<s1>)\n#draw(<s>, 2)",
         ),
     );
 
     d.ok(&["build", "c/T/quiz.typ"]);
-    let before = d.lock("c/T/sortes.lock");
+    let lock = d.read("c/T/sortes.lock");
+    std::fs::remove_dir_all(d.path("c/T/PDFs")).unwrap();
+    let frozen =
+        "✔ quiz was given on 2020-01-01, so it stays as recorded. Its PDFs are in c/T/PDFs.";
 
-    std::fs::remove_file(d.path("c/T/PDFs/quiz-A.pdf")).unwrap();
-    std::fs::remove_file(d.path("c/T/PDFs/quiz-A-sol.pdf")).unwrap();
-
-    // Moving an answer after the exam: the paper stays, the key follows.
+    // A bank fix doesn't reach it.
     d.edit(
         "c/bank.typ",
         "#correct[s1 second option]",
@@ -564,87 +564,25 @@ fn given_exam_keeps_the_paper() {
         "- s1 third option",
         "- #correct[s1 third option]",
     );
-
     let out = d.ok(&["build", "c/T/quiz.typ"]);
-    assert!(
-        out.contains("quiz was given on 2020-01-01; its questions stay as printed"),
-        "{out}"
+    assert!(out.contains(frozen), "{out}");
+
+    // Nor does an edit to the exam file.
+    d.write(
+        "c/T/quiz.typ",
+        &exam("date: \"2020-01-01\"", "#draw(<s>, 3)"),
     );
-    assert!(
-        out.ends_with("    c/T/PDFs/quiz-A-sol.pdf, quiz-B-sol.pdf\n"),
-        "{out}"
-    );
-
-    let after = d.lock("c/T/sortes.lock");
-    for v in ["A", "B"] {
-        assert_eq!(printed(&after, "quiz", v), printed(&before, "quiz", v));
-
-        let perm = printed(&before, "quiz", v)[0].1.clone();
-        let at = perm
-            .as_array()
-            .unwrap()
-            .iter()
-            .position(|j| j == 2)
-            .unwrap();
-        let letter = ((b'A' + at as u8) as char).to_string();
-        assert_eq!(key(&after, "quiz", v)[0], letter);
-
-        let was = &key(&before, "quiz", v)[0];
-        assert!(
-            out.contains(&format!(
-                "Answer key changed in version {v}: 1 {was}→{letter}"
-            )),
-            "{out}"
-        );
-    }
-
-    assert!(
-        d.path("c/T/PDFs/quiz-A-sol.pdf").is_file(),
-        "solutions are rendered again"
-    );
-    assert!(
-        !d.path("c/T/PDFs/quiz-A.pdf").exists(),
-        "the printed paper isn't rendered again"
-    );
-
-    // A dropped wrong choice keeps the key; a retired question is reported.
-    d.edit("c/bank.typ", "  - s2 first option\n", "");
-    d.remove_question("s3");
-
     let out = d.ok(&["build", "c/T/quiz.typ"]);
-    assert!(!out.contains("Answer key changed"), "{out}");
-
-    let last = d.lock("c/T/sortes.lock");
-    for v in ["A", "B"] {
-        assert_eq!(key(&last, "quiz", v), key(&after, "quiz", v));
-
-        let s3 = &key(&last, "quiz", v)[2];
-        assert!(
-            out.contains(&format!(
-                "Retired since the exam, answers on the paper in version {v}: 3 <s3> is {s3}"
-            )),
-            "{out}"
-        );
-
-        let paper = &last["exams"]["quiz"]["versions"][v][0][1]["paper"];
-        let perm = printed(&before, "quiz", v)[1].1.clone();
-        let want: Vec<Value> = perm
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|j| match j.as_u64().unwrap() {
-                0 => Value::Null,
-                j => (j - 1).into(),
-            })
-            .collect();
-        assert_eq!(paper, &Value::Array(want), "version {v}");
-    }
+    assert!(out.contains(frozen), "{out}");
 
     let out = d.fail(&["build", "c/T/quiz.typ", "--redraw"]);
     assert!(
         out.contains("quiz was given on 2020-01-01, so it can't be drawn again.\n    To make a new exam from it, copy quiz.typ to a new name."),
         "{out}"
     );
+
+    assert_eq!(d.read("c/T/sortes.lock"), lock);
+    assert!(!d.path("c/T/PDFs").exists());
 }
 
 #[test]
@@ -954,49 +892,6 @@ fn a_question_is_one_form() {
         ),
         "{out}"
     );
-}
-
-#[test]
-fn given_exam_requests_cannot_change() {
-    need_typst!();
-    let d = Dir::new();
-    course(&d, &bank(&[("s", 6)]), "T");
-    d.write(
-        "c/T/quiz.typ",
-        &exam("date: \"2020-01-01\"", "#pick(<s1>)\n#draw(<s>, 2)"),
-    );
-
-    d.ok(&["build", "c/T/quiz.typ"]);
-    let lock = d.read("c/T/sortes.lock");
-
-    for body in [
-        "#draw(<s>, 2)\n#pick(<s1>)",
-        "#pick(<s1>)\n#draw(<s>, 3)",
-        "#pick(<s1>)",
-    ] {
-        d.write("c/T/quiz.typ", &exam("date: \"2020-01-01\"", body));
-        let out = d.fail(&["build", "c/T/quiz.typ"]);
-        assert!(
-            out.contains("✘ quiz was given on 2020-01-01; its #draw/#pick lines can't change.\n    Undo the change, or copy quiz.typ to a new name for a new exam."),
-            "{out}"
-        );
-        assert_eq!(d.read("c/T/sortes.lock"), lock);
-    }
-
-    d.write(
-        "c/T/quiz.typ",
-        &exam(
-            "versions: 2, date: \"2020-01-01\"",
-            "#pick(<s1>)\n#draw(<s>, 2)",
-        ),
-    );
-    let out = d.fail(&["build", "c/T/quiz.typ"]);
-    assert!(
-        out.contains("✘ quiz was given on 2020-01-01; its versions: can't change.\n    Undo the change, or copy quiz.typ to a new name for a new exam."),
-        "{out}"
-    );
-    assert_eq!(d.read("c/T/sortes.lock"), lock);
-    assert!(!d.path("c/T/PDFs/quiz-B-sol.pdf").exists());
 }
 
 #[cfg(unix)]

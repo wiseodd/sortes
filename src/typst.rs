@@ -17,8 +17,8 @@ fn package_root() -> Result<PathBuf> {
     if let Some(p) = std::env::var_os("TYPST_PACKAGE_PATH") {
         return Ok(PathBuf::from(p));
     }
-    let data =
-        dirs::data_dir().context("couldn't find your data folder to install the Typst package")?;
+    let data = dirs::data_dir()
+        .context("couldn't find your data directory to install the Typst package")?;
     Ok(data.join("typst").join("packages"))
 }
 
@@ -43,9 +43,9 @@ pub fn install_package() -> Result<bool> {
     Ok(wrote)
 }
 
-/// The project root to hand Typst: the nearest folder with a `typst.toml`
+/// The project root to hand Typst: the nearest directory with a `typst.toml`
 /// (a course made by `sortes init`) or a `.git`, so exams can include
-/// `../bank.typ`; else the exam's own folder.
+/// `../bank.typ`; else the exam's own directory.
 pub fn root_for(exam: &Path) -> PathBuf {
     let dir = exam.parent().map(Path::to_path_buf).unwrap_or_default();
     dir.ancestors()
@@ -215,7 +215,7 @@ help: error occurred in this call of function `q`
             .contains(&format!("version = \"{PKG_VERSION}\"")));
         let import = format!("#import \"@local/sortes:{PKG_VERSION}\": *");
         assert!(include_str!("../templates/bank.typ").starts_with(&import));
-        assert!(include_str!("../templates/midterm.typ").starts_with(&import));
+        assert!(include_str!("../tests/midterm.typ").starts_with(&import));
     }
 
     #[test]

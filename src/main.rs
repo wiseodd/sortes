@@ -22,14 +22,16 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Create a course: a folder with the question bank
+    /// Create a course: a directory with the question bank
     Init {
-        /// The course folder, e.g. exams
+        /// The course directory, e.g. exams
+        #[arg(value_name = "COURSE")]
         dir: PathBuf,
     },
-    /// Create a term inside a course: a folder for that term's exams
+    /// Create a term inside a course: a directory for that term's exams
     Term {
-        /// The term folder, e.g. W2027
+        /// The term directory, e.g. W2027
+        #[arg(value_name = "TERM")]
         dir: PathBuf,
     },
     /// Draw the exam's questions (once) and render its PDFs

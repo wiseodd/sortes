@@ -1,4 +1,4 @@
-//! `sortes.lock`: one per folder, one entry per exam. An entry records which
+//! `sortes.lock`: one per directory, one entry per exam. An entry records which
 //! questions the exam drew, their points, and each version's question and
 //! choice order. Typst reads it to render; `sortes build` reads every lock to
 //! know which questions are used.
@@ -64,8 +64,8 @@ pub struct Placed {
     pub id: String,
     /// `perm[i]` is the original index of the choice shown at position i.
     pub perm: Vec<usize>,
-    /// For a given exam whose question was fixed since: the choice printed at
-    /// position i as an index into today's question, or none if it was removed.
+    /// Written by earlier versions for given exams; no longer used, kept so
+    /// those locks stay readable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paper: Option<Vec<Option<usize>>>,
 }
@@ -171,7 +171,7 @@ mod tests {
     use super::*;
     use crate::testing::{build, exam, pick_req, question};
 
-    /// A temporary folder, removed when dropped.
+    /// A temporary directory, removed when dropped.
     struct Scratch(std::path::PathBuf);
 
     impl Drop for Scratch {
@@ -324,11 +324,11 @@ mod tests {
             "{msg}"
         );
 
-        let folder = dir.0.join("folder.lock");
-        std::fs::create_dir_all(&folder).unwrap();
-        let msg = format!("{:#}", Lock::read(&folder).err().unwrap());
+        let directory = dir.0.join("directory.lock");
+        std::fs::create_dir_all(&directory).unwrap();
+        let msg = format!("{:#}", Lock::read(&directory).err().unwrap());
         assert!(
-            msg.starts_with(&format!("couldn't read {}", folder.display())),
+            msg.starts_with(&format!("couldn't read {}", directory.display())),
             "{msg}"
         );
     }

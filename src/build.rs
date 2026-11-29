@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{anyhow, bail, Context, Result};
 
 use crate::draw::{self, fmt_points, plural, Edits, Exam, Outcome, Past, Shape};
-use crate::lock::{self, Entry, Key, Lock, Versions};
+use crate::lock::{self, Entry, Key, Lock};
 use crate::{typst, ui};
 
 pub fn run(exam_path: &Path, redraw: bool, seed: Option<u64>) -> Result<()> {
@@ -41,27 +41,21 @@ pub fn run(exam_path: &Path, redraw: bool, seed: Option<u64>) -> Result<()> {
         postpone(entry, &exam, &files.stem);
     }
 
-    // A given exam: what students hold can't change.
+    // A given exam is a record of what students wrote on: nothing in it changes.
     if let Some(entry) = recorded.as_ref().filter(|e| e.given()) {
         let stem = &files.stem;
+        let when = entry.date.clone().unwrap_or_default();
 
         if redraw {
             bail!(
-                "{stem} was given on {}, so it can't be drawn again.\nTo make a new exam from it, copy {stem}.typ to a new name.",
-                entry.date.clone().unwrap_or_default()
+                "{stem} was given on {when}, so it can't be drawn again.\nTo make a new exam from it, copy {stem}.typ to a new name."
             );
         }
 
-        same_requests(&exam, entry, stem)?;
-        check_ids(&exam, all_locks(&lock, &siblings))?;
-
-        let entry = given(&files, &exam, entry);
-        lock.exams.insert(stem.clone(), entry);
-        lock.write(&files.lock)?;
-
-        // The solutions follow the fixes; the printed copies stay as given.
-        render(&files, &exam, &["sol"])?;
-        eprintln!("    {}", list(&files, &exam, "sol"));
+        ui::ok(&format!(
+            "{stem} was given on {when}, so it stays as recorded. Its PDFs are in {}.",
+            show(&files.pdfs)
+        ));
         return Ok(());
     }
 
@@ -162,7 +156,7 @@ fn list(f: &Files, exam: &Exam, mode: &str) -> String {
         .map(|v| f.pdf(exam, v, mode))
         .collect();
 
-    // The folder once, then just the file names.
+    // The directory once, then just the file names.
     let name = |p: &Path| p.file_name().unwrap().to_string_lossy().to_string();
     match files.as_slice() {
         [one] => show(one),
@@ -237,77 +231,6 @@ fn postpone(entry: &mut Entry, exam: &Exam, stem: &str) {
     ));
 
     entry.date = exam.date.clone();
-
-    entry
-        .versions
-        .values_mut()
-        .flatten()
-        .flatten()
-        .for_each(|p| p.paper = None);
-}
-
-/// A given exam renders its recorded questions by the position of each
-/// #draw/#pick, so those and the versions must stay as they were.
-fn same_requests(exam: &Exam, entry: &Entry, stem: &str) -> Result<()> {
-    let what = if exam.raw_requests != entry.requests {
-        "its #draw/#pick lines"
-    } else if exam.versions != entry.versions.len() {
-        "its versions:"
-    } else {
-        return Ok(());
-    };
-
-    bail!(
-        "{stem} was given on {}; {what} can't change.\nUndo the change, or copy {stem}.typ to a new name for a new exam.",
-        entry.date.clone().unwrap_or_default()
-    );
-}
-
-/// A given exam after bank fixes: the paper stays, the key follows the fixes.
-/// Reports how the key changed and returns the updated entry.
-fn given(f: &Files, exam: &Exam, entry: &Entry) -> Entry {
-    let (paper, key) = on_paper(entry, exam);
-
-    ui::ok(&format!(
-        "{} was given on {}; its questions stay as printed",
-        f.stem,
-        entry.date.clone().unwrap_or_default()
-    ));
-
-    for m in key_changes(&f.stem, exam.versions, &recorded_key(entry), &key, &f.pdfs) {
-        ui::note(&m);
-    }
-
-    // Questions retired since: their answers on the paper still count.
-    for (v, blocks) in &entry.versions {
-        let retired: Vec<String> = blocks
-            .iter()
-            .flatten()
-            .enumerate()
-            .filter(|(_, p)| !exam.bank.contains_key(&p.id))
-            .map(|(k, p)| {
-                let letter = key
-                    .get(v)
-                    .and_then(|l| l.get(k))
-                    .cloned()
-                    .unwrap_or_default();
-                format!("{} <{}> is {letter}", k + 1, p.id)
-            })
-            .collect();
-
-        if !retired.is_empty() {
-            ui::note(&format!(
-                "Retired since the exam, answers on the paper in version {v}: {}",
-                retired.join(", ")
-            ));
-        }
-    }
-
-    Entry {
-        key,
-        versions: paper,
-        ..entry.clone()
-    }
 }
 
 /// Draw the exam, keeping what `old` drew where it still fits, report what
@@ -486,7 +409,7 @@ fn report_edits(edits: &Edits) {
     }
 }
 
-/// This folder's lock and its siblings', for the ID rename guard.
+/// This directory's lock and its siblings', for the ID rename guard.
 fn all_locks<'a>(lock: &'a Lock, siblings: &'a [(String, Lock)]) -> impl Iterator<Item = &'a Lock> {
     std::iter::once(lock).chain(siblings.iter().map(|(_, l)| l))
 }
@@ -498,77 +421,6 @@ fn recorded_key(e: &Entry) -> Key {
     } else {
         e.key.clone()
     }
-}
-
-/// A given exam after bank fixes: for each printed question, which of
-/// today's choices sits at each printed position (none if removed), and the key
-/// that gives for the paper.
-fn on_paper(e: &Entry, exam: &Exam) -> (Versions, Key) {
-    let before = recorded_key(e);
-    let mut keys = BTreeMap::new();
-    let mut versions = e.versions.clone();
-    for (v, blocks) in versions.iter_mut() {
-        let mut key = Vec::new();
-        for (k, p) in blocks.iter_mut().flatten().enumerate() {
-            let old_letters = before
-                .get(v)
-                .and_then(|l| l.get(k))
-                .cloned()
-                .unwrap_or_default();
-            let (Some(was), Some(q)) = (e.shapes.get(&p.id), exam.bank.get(&p.id)) else {
-                key.push(old_letters);
-                continue;
-            };
-
-            let now = Shape::of(q);
-            let mut used = vec![false; q.choices];
-            let mut paper: Vec<Option<usize>> = p
-                .perm
-                .iter()
-                .map(|&j| {
-                    let k = (0..q.choices)
-                        .find(|&k| !used[k] && was.texts.get(j) == Some(&now.texts[k]))?;
-                    used[k] = true;
-                    Some(k)
-                })
-                .collect();
-
-            // A reworded choice stays in its place.
-            for (slot, &j) in paper.iter_mut().zip(&p.perm) {
-                if slot.is_none()
-                    && j < q.choices
-                    && !used[j]
-                    && !was.texts.contains(&now.texts[j])
-                    && was.reworded(&now, j)
-                {
-                    used[j] = true;
-                    *slot = Some(j);
-                }
-            }
-
-            let letters: String = paper
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| c.is_some_and(|c| q.correct.contains(&c)))
-                .map(|(i, _)| (b'A' + i as u8) as char)
-                .collect();
-            key.push(if letters.is_empty() && q.choices > 0 {
-                old_letters
-            } else {
-                letters
-            });
-
-            let identity = paper
-                .iter()
-                .enumerate()
-                .all(|(i, c)| *c == p.perm.get(i).copied())
-                && was.same(&now);
-            p.paper = if identity { None } else { Some(paper) };
-        }
-        keys.insert(v.clone(), key);
-    }
-
-    (versions, keys)
 }
 
 /// Which question numbers' answers changed, one message per version.
@@ -666,7 +518,7 @@ fn points_changes(
     out
 }
 
-/// Lock files of the sibling folders (other terms), with the folder names.
+/// Lock files of the sibling directories (other terms), with the directory names.
 fn sibling_locks(dir: &Path) -> Result<Vec<(String, Lock)>> {
     let dir = std::path::absolute(dir)?;
     let Some(parent) = dir.parent() else {
@@ -706,7 +558,7 @@ fn newer_term(lock: &Lock, siblings: &[(String, Lock)]) -> Option<String> {
         .map(|(name, _)| name.clone())
 }
 
-/// Question IDs used by the other exams in this folder's lock, mapped to the
+/// Question IDs used by the other exams in this directory's lock, mapped to the
 /// exam's name.
 fn used_this_term(lock: &Lock, own: &str) -> HashMap<String, String> {
     let mut used = HashMap::new();
@@ -729,13 +581,13 @@ fn past_exams(siblings: &[(String, Lock)], memory: Option<usize>) -> Vec<Past> {
     terms.truncate(memory.unwrap_or(terms.len()));
 
     let mut found: Vec<(Option<String>, Past)> = Vec::new();
-    for (folder, lock) in terms {
+    for (directory, lock) in terms {
         for (name, e) in &lock.exams {
             let ids = e.ids().cloned().collect();
             found.push((
                 e.when().cloned(),
                 Past {
-                    label: format!("{folder}/{name}"),
+                    label: format!("{directory}/{name}"),
                     ids,
                 },
             ));
@@ -787,146 +639,7 @@ fn check_ids<'a>(exam: &Exam, locks: impl Iterator<Item = &'a Lock>) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{build, draw_req, exam, pick_req, question, section};
-
-    fn given_exam() -> (Exam, Entry) {
-        let e = exam(
-            vec![question("q", "a", 4, &[1]), question("r", "a", 4, &[2])],
-            vec![pick_req(&["q", "r"])],
-            2,
-            None,
-        );
-        let entry = build(&e, None, 6);
-        (e, entry)
-    }
-
-    fn edited(e: &Exam, id: &str, edit: impl FnOnce(&mut Question)) -> Exam {
-        let mut out = exam(
-            e.bank.values().cloned().collect(),
-            e.raw_requests.clone(),
-            e.versions,
-            e.points,
-        );
-        edit(out.bank.get_mut(id).unwrap());
-        out
-    }
-
-    /// The position at which version `v` printed choice `j` of `q`.
-    fn printed_at(entry: &Entry, v: &str, j: usize) -> usize {
-        entry.versions[v][0][0]
-            .perm
-            .iter()
-            .position(|&x| x == j)
-            .unwrap()
-    }
-
-    fn letter(i: usize) -> String {
-        ((b'A' + i as u8) as char).to_string()
-    }
-
-    use crate::draw::Question;
-
-    #[test]
-    fn unchanged_bank_leaves_the_paper_alone() {
-        let (e, entry) = given_exam();
-        let (paper, key) = on_paper(&entry, &e);
-        assert_eq!(key, entry.key);
-        assert!(paper
-            .values()
-            .flatten()
-            .flatten()
-            .all(|p| p.paper.is_none()));
-    }
-
-    #[test]
-    fn moved_answer_after_the_exam_changes_the_key_for_the_paper() {
-        let (e, entry) = given_exam();
-        let e2 = edited(&e, "q", |q| q.correct = vec![3]);
-        let (paper, key) = on_paper(&entry, &e2);
-
-        for v in ["A", "B"] {
-            assert_eq!(key[v][0], letter(printed_at(&entry, v, 3)));
-            assert_eq!(key[v][1], entry.key[v][1]);
-
-            // The printed order stays.
-            assert_eq!(paper[v][0][0].perm, entry.versions[v][0][0].perm);
-            assert_eq!(
-                paper[v][0][0].paper.as_deref(),
-                Some(
-                    &entry.versions[v][0][0]
-                        .perm
-                        .iter()
-                        .map(|&j| Some(j))
-                        .collect::<Vec<_>>()[..]
-                )
-            );
-        }
-    }
-
-    #[test]
-    fn dropped_choice_after_the_exam_keeps_the_paper_and_key() {
-        let (e, entry) = given_exam();
-        // Drop choice 0 ("alpha"), not the answer: today's indices shift down.
-        let e2 = edited(&e, "q", |q| {
-            q.choices = 3;
-            q.plains.remove(0);
-            q.texts.remove(0);
-            q.correct = vec![0];
-        });
-        let (paper, key) = on_paper(&entry, &e2);
-
-        for v in ["A", "B"] {
-            assert_eq!(key[v], entry.key[v]);
-
-            let map = paper[v][0][0].paper.clone().unwrap();
-            let perm = &entry.versions[v][0][0].perm;
-            for (i, &j) in perm.iter().enumerate() {
-                assert_eq!(map[i], j.checked_sub(1));
-            }
-        }
-    }
-
-    #[test]
-    fn dropped_answer_after_the_exam_keeps_the_recorded_letter() {
-        let (e, entry) = given_exam();
-        let e2 = edited(&e, "q", |q| {
-            q.choices = 3;
-            q.plains.remove(1);
-            q.texts.remove(1);
-            q.correct = vec![];
-        });
-
-        let (_, key) = on_paper(&entry, &e2);
-        assert_eq!(key, entry.key);
-    }
-
-    #[test]
-    fn retired_question_keeps_its_letter() {
-        let (e, entry) = given_exam();
-        let mut e2 = edited(&e, "q", |_| ());
-        e2.bank.remove("q");
-
-        let (_, key) = on_paper(&entry, &e2);
-        assert_eq!(key, entry.key);
-    }
-
-    #[test]
-    fn reworded_choice_after_the_exam_stays_in_its_place() {
-        let (e, entry) = given_exam();
-        let e2 = edited(&e, "q", |q| {
-            q.plains[1] = "q choice bravo improved".into();
-            q.texts[1] = "[q choice bravo improved]".into();
-        });
-
-        let (paper, key) = on_paper(&entry, &e2);
-        assert_eq!(key, entry.key);
-
-        let perm = &entry.versions["A"][0][0].perm;
-        assert_eq!(
-            paper["A"][0][0].paper,
-            Some(perm.iter().map(|&j| Some(j)).collect())
-        );
-    }
+    use crate::testing::{build, draw_req, exam, section};
 
     fn key(pairs: &[(&str, &[&str])]) -> Key {
         pairs
