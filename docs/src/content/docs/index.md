@@ -152,6 +152,7 @@ Explanation:
 - `date:` is the day of the exam.
   - It is important for after the exam, see [below](#after-the-exam).
 - `version()`, `solution()` and `summary()` are useful functions to use in your own template.
+  - If your template has a heading or cover page that shows the number of questions or points, use `summary()`: your template's own counters can't see the questions sortes prints.
   - See the [reference](/reference/#version).
 
 To use a template you already have, apply it first, then sortes:
@@ -173,6 +174,8 @@ To use a template you already have, apply it first, then sortes:
 )
 ```
 
+Your template can take the title and date from `summary()` instead of repeating them.
+
 ## Build
 
 Suppose you have term F2026 and inside you have created a midterm.
@@ -185,6 +188,8 @@ sortes build F2026/midterm.typ
 The first build draws the questions and writes them to `F2026/sortes.lock`.
 For every version, it shuffles the order of the drawn questions and of their choices.
 Across a version, the right answers are spread evenly over the letters, with no letter more than 3 times in a row.
+The build also renders the print PDFs and the `-sol` PDFs into `F2026/PDFs/`.
+The `-sol` PDFs are your answer key, e.g. for Gradescope.
 
 Building again won't change the drawn question IDs, but you can change/adjust the questions drawn in the bank.
 So you can fix the bank and the template and rebuild as often as you like.

@@ -173,6 +173,9 @@ Questions under a heading without a label can only be picked, not drawn.
 
 When the points don't split evenly, the build says how they were split.
 
+Changing `repeats`, `memory`, `seed` or `max-run` only affects new draws.
+To apply such a change to an exam that's already drawn, build the exam with `--redraw`.
+
 ### `draw`
 
 ```typst
@@ -209,7 +212,8 @@ It's `false` with `typst compile --input mode=print`.
 
 ### `summary`
 
-`summary()` describes the exam, for covers and section headers.
+`summary()` describes the exam, for your template's headings and cover page.
+If your template has a heading or cover page that shows the number of questions or points, use `summary()`: your template's own counters can't see the questions sortes prints.
 Call it inside `context`:
 
 ```typst
