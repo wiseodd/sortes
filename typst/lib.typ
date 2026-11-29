@@ -306,6 +306,8 @@
 /// `repeats` is how many questions, as a share of the exam, may be expected
 /// to repeat from exams in past terms (sibling folders). `sortes build` avoids
 /// the newest past exams' questions only as far as needed to stay under it.
+/// `memory` is how many of the most recent past terms count; questions from
+/// older terms are fresh again. `none` counts every past term.
 #let sortes(
   bank: none,
   lock: none,
@@ -316,6 +318,7 @@
   max-run: 3,
   choices: "lettered",
   repeats: 10%,
+  memory: 2,
   date: none,
   body,
 ) = {
@@ -325,6 +328,10 @@
     message: "sortes: date is the day of the exam, like date: \"2027-02-26\" or date: datetime(year: 2027, month: 2, day: 26)",
   )
   assert(type(repeats) == ratio, message: "sortes: repeats is a percentage, like repeats: 10%")
+  assert(
+    memory == none or (type(memory) == int and memory >= 0),
+    message: "sortes: memory is how many past terms count, like memory: 2, or none for all of them",
+  )
   assert(
     choices in ("lettered", "bubbled"),
     message: "sortes: choices must be \"lettered\" (A–E, for bubble sheets) or \"bubbled\" (empty circles)",
@@ -358,6 +365,7 @@
       seed: seed,
       max-run: max-run,
       repeats: repeats / 100%,
+      memory: memory,
       date: date,
       questions: summary,
     )) <sortes>]

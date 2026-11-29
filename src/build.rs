@@ -321,7 +321,8 @@ fn draw_exam(
     seed: u64,
 ) -> Result<Entry> {
     let term = used_this_term(lock, &f.stem);
-    let outcome = draw::draw(exam, old, &term, &past_exams(siblings), seed)?;
+    let past = past_exams(siblings, exam.memory);
+    let outcome = draw::draw(exam, old, &term, &past, seed)?;
 
     for id in outcome.draws.iter().flatten() {
         if let Some(other) = term.get(id) {
@@ -439,14 +440,20 @@ fn report_draw(f: &Files, exam: &Exam, entry: &Entry, outcome: &Outcome, seed: u
         )
     };
 
+    let terms = match exam.memory {
+        None => "past terms".to_string(),
+        Some(1) => "the last term".to_string(),
+        Some(m) => format!("the last {m} terms"),
+    };
+
     if outcome.over {
         ui::note(&format!(
-            "About {expected:.1} of {n} questions are expected to repeat from past terms, more than the {}% you allow; the bank is small for this exam.{avoided}",
+            "About {expected:.1} of {n} questions are expected to repeat from {terms}, more than the {}% you allow. Write more questions, or remember fewer terms with memory:.{avoided}",
             fmt_points(exam.repeats * 100.0)
         ));
     } else {
         ui::ok(&format!(
-            "{expected:.1} expected repeats from past terms{avoided}"
+            "{expected:.1} expected repeats from {terms}{avoided}"
         ));
     }
 
@@ -713,10 +720,16 @@ fn used_this_term(lock: &Lock, own: &str) -> HashMap<String, String> {
     used
 }
 
-/// Exams in other terms, newest first.
-fn past_exams(siblings: &[(String, Lock)]) -> Vec<Past> {
+/// Exams in the `memory` most recent other terms (all of them for none),
+/// newest first.
+fn past_exams(siblings: &[(String, Lock)], memory: Option<usize>) -> Vec<Past> {
+    // The remembered terms: the most recent first.
+    let mut terms: Vec<&(String, Lock)> = siblings.iter().collect();
+    terms.sort_by_key(|(_, lock)| std::cmp::Reverse(started(lock)));
+    terms.truncate(memory.unwrap_or(terms.len()));
+
     let mut found: Vec<(Option<String>, Past)> = Vec::new();
-    for (folder, lock) in siblings {
+    for (folder, lock) in terms {
         for (name, e) in &lock.exams {
             let ids = e.ids().cloned().collect();
             found.push((
@@ -1070,12 +1083,22 @@ mod tests {
         );
         assert_eq!(newer_term(&Lock::empty(), &siblings), None);
 
-        let past = past_exams(&[
+        let terms = [
             ("W2026".to_string(), w26.clone()),
             ("W2027".to_string(), w27),
-        ]);
-        let labels: Vec<&str> = past.iter().map(|p| p.label.as_str()).collect();
-        assert_eq!(labels, ["W2027/midterm", "W2026/final", "W2026/midterm"]);
+        ];
+        let labels = |memory| {
+            past_exams(&terms, memory)
+                .into_iter()
+                .map(|p| p.label)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            labels(None),
+            ["W2027/midterm", "W2026/final", "W2026/midterm"]
+        );
+        assert_eq!(labels(Some(1)), ["W2027/midterm"]);
+        assert!(labels(Some(0)).is_empty());
 
         let used = used_this_term(&w26, "final");
         assert_eq!(used.get("a1").map(String::as_str), Some("midterm"));

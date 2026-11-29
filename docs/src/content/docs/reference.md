@@ -1,6 +1,6 @@
 ---
-title: Reference
-description: Every command and flag, the Typst API, the folder layout and sortes.lock, and what each edit does on the next build.
+title: References
+description: Sortes references
 ---
 
 ## Commands
@@ -34,14 +34,14 @@ sortes build <exam.typ> [--redraw] [--seed N]
 
 Draws the exam's questions if it has none yet, writes them to the term's `sortes.lock`, and renders the PDFs into `<term>/PDFs/`:
 
-| Versions | Print copies                     | Solutions                                |
-| -------- | -------------------------------- | ---------------------------------------- |
-| 1        | `midterm.pdf`                    | `midterm-sol.pdf`                        |
+| Versions  | Print copies                        | Solutions                                   |
+| --------- | ----------------------------------- | ------------------------------------------- |
+| 1         | `midterm.pdf`                       | `midterm-sol.pdf`                           |
 | 2 or more | `midterm-A.pdf`, `midterm-B.pdf`, … | `midterm-A-sol.pdf`, `midterm-B-sol.pdf`, … |
 
-| Flag       | Description                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------- |
-| `--redraw` | Throw away the exam's draw and draw again. Not allowed once the exam is given.                    |
+| Flag       | Description                                                                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--redraw` | Throw away the exam's draw and draw again. Not allowed once the exam is given.                                                                                  |
 | `--seed N` | Seed for a new draw. Without it, a draw uses the exam's `seed:` or a random one. The seed is saved in the lock. Once the exam is drawn, use it with `--redraw`. |
 
 Typst runs with the course folder as `--root`: the nearest folder up from the exam with a `typst.toml` (or a `.git`).
@@ -82,12 +82,12 @@ A question is answered in one of three forms:
 
 A question with two forms, like choices and a `#blank`, stops the build.
 
-| Option    | Default | Example            | Description                                                                                          |
-| --------- | ------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
-| `kind`    | none    | `kind: "compute"`  | Any name. `#draw(..., min: (compute: 1))` asks for at least that many questions of a kind.             |
-| `points`  | none    | `points: 4`        | The question's points. Without it, the question shares what's left of the exam's `points:`.          |
-| `cols`    | `1`     | `cols: 2`          | Columns for the choices.                                                                             |
-| `shuffle` | `true`  | `shuffle: false`   | Shuffle the choices in each version. Use `false` for choices like "All of the above".                |
+| Option    | Default | Example           | Description                                                                                 |
+| --------- | ------- | ----------------- | ------------------------------------------------------------------------------------------- |
+| `kind`    | none    | `kind: "compute"` | Any name. `#draw(..., min: (compute: 1))` asks for at least that many questions of a kind.  |
+| `points`  | none    | `points: 4`       | The question's points. Without it, the question shares what's left of the exam's `points:`. |
+| `cols`    | `1`     | `cols: 2`         | Columns for the choices.                                                                    |
+| `shuffle` | `true`  | `shuffle: false`  | Shuffle the choices in each version. Use `false` for choices like "All of the above".       |
 
 Only single-answer questions with shuffled choices count toward the balanced answer letters.
 
@@ -104,15 +104,15 @@ Only single-answer questions with shuffled choices count toward the balanced ans
 
 `#blank[...]` makes a one-line question. The print copy has a line labelled "Answer (on ONE line):"; the solutions show the model answer on it.
 
-| Option   | Default | Example                 | Description                                                                 |
-| -------- | ------- | ----------------------- | --------------------------------------------------------------------------- |
-| `expect` | none    | `expect: [a *number*]`  | What to write, shown in the label: "Answer (a **number** on ONE line):".    |
+| Option   | Default | Example                | Description                                                              |
+| -------- | ------- | ---------------------- | ------------------------------------------------------------------------ |
+| `expect` | none    | `expect: [a *number*]` | What to write, shown in the label: "Answer (a **number** on ONE line):". |
 
 `#answer[...]` makes a question answered in a box. The solutions show the model answer in the box, which fits its contents.
 
-| Option   | Default | Example        | Description                                 |
-| -------- | ------- | -------------- | ------------------------------------------- |
-| `height` | `4cm`   | `height: 6cm`  | Height of the answer box in the print copy. |
+| Option   | Default | Example       | Description                                 |
+| -------- | ------- | ------------- | ------------------------------------------- |
+| `height` | `4cm`   | `height: 6cm` | Height of the answer box in the print copy. |
 
 ### Sections
 
@@ -135,18 +135,19 @@ Questions under a heading without a label can only be picked.
 )
 ```
 
-| Parameter  | Default      | Example                    | Description                                                                                                              |
-| ---------- | ------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `bank`     | required     | `include "../bank.typ"`    | The bank, passed with `include`.                                                                                         |
-| `lock`     | none         | `json("sortes.lock")`      | The term's lock, passed with `json`. Without it, drawn questions show as placeholders.                                   |
-| `title`    | none         | `"Midterm"`                | The exam's name. Not printed; `summary()` returns it. Give exams with the same draws different titles so previews can tell them apart. |
-| `date`     | none         | `"2027-02-26"`             | The day of the exam, as `"YYYY-MM-DD"` or a `datetime`. After it, the exam is given.                                     |
-| `versions` | `1`          | `4`                        | Number of versions, 1 to 26, named A, B, C, …                                                                            |
-| `points`   | none         | `100`                      | The exam's total. Questions without `points:` share what's left, in half-point steps.                                    |
-| `repeats`  | `10%`        | `20%`                      | How much of the exam may be expected to repeat from past terms. See [repeats from past terms](#repeats-from-past-terms). |
-| `choices`  | `"lettered"` | `"bubbled"`                | `"lettered"` prints A–E in the bubbles, for bubble sheets. `"bubbled"` prints empty bubbles.                             |
-| `seed`     | none         | `42`                       | Seed for a new draw, if `--seed` isn't given.                                                                            |
-| `max-run`  | `3`          | `2`                        | The most times the same answer letter may appear in a row in a version.                                                  |
+| Parameter  | Default      | Example                 | Description                                                                                                                            |
+| ---------- | ------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `bank`     | required     | `include "../bank.typ"` | The bank, passed with `include`.                                                                                                       |
+| `lock`     | none         | `json("sortes.lock")`   | The term's lock, passed with `json`. Without it, drawn questions show as placeholders.                                                 |
+| `title`    | none         | `"Midterm"`             | The exam's name. Not printed; `summary()` returns it. Give exams with the same draws different titles so previews can tell them apart. |
+| `date`     | none         | `"2027-02-26"`          | The day of the exam, as `"YYYY-MM-DD"` or a `datetime`. After it, the exam is given.                                                   |
+| `versions` | `1`          | `4`                     | Number of versions, 1 to 26, named A, B, C, …                                                                                          |
+| `points`   | none         | `100`                   | The exam's total. Questions without `points:` share what's left, in half-point steps.                                                  |
+| `repeats`  | `10%`        | `20%`                   | How much of the exam may be expected to repeat from past terms. See [repeats from past terms](#repeats-from-past-terms).               |
+| `memory`   | `2`          | `none`                  | How many of the most recent past terms count for `repeats`. `none` counts every past term.                                             |
+| `choices`  | `"lettered"` | `"bubbled"`             | `"lettered"` prints A–E in the bubbles, for bubble sheets. `"bubbled"` prints empty bubbles.                                           |
+| `seed`     | none         | `42`                    | Seed for a new draw, if `--seed` isn't given.                                                                                          |
+| `max-run`  | `3`          | `2`                     | The most times the same answer letter may appear in a row in a version.                                                                |
 
 ### `draw`
 
@@ -246,13 +247,18 @@ Questions used in past terms, the other term folders, may come back, but `repeat
 The expected number of questions that repeat from past terms must stay under `repeats` times the exam's number of questions.
 For 40 questions and the default 10%, that's 4.
 
+Only the last `memory:` terms count, 2 by default.
+Questions from older terms are fresh again: they're neither avoided nor counted as repeats.
+With `memory: none`, every past term counts, so once a fixed bank is used up, every exam repeats and the build warns every term.
+With `memory: 2`, a bank about three times the size of what one term draws never has to repeat.
+
 The number is expected because the draw is random.
 If 5 of the 50 questions a `#draw` can take were used in past terms, a draw of 10 is expected to repeat 10 × 5 / 50 = 1 of them.
 Only drawn questions count; picked ones don't.
 
 The build draws from every question not used this term.
 If the expected repeats are over the limit, it avoids the newest past exam's questions and draws again, then also the next newest, and so on, until the expected repeats fit.
-If even avoiding every past exam leaves too few questions, the rest come from the avoided ones, oldest term first, and the build warns.
+If even avoiding every remembered past exam leaves too few questions, the rest come from the avoided ones, oldest term first, and the build warns.
 Past terms are ordered by their dates, as in [Folders](#folders).
 
 A big bank. A section has 100 questions, last term's exam used 5 of them, and this exam draws 10.
@@ -260,17 +266,19 @@ The expected repeats are 10 × 5 / 100 = 0.5, under the limit of 1, so nothing i
 Each of last term's 5 questions may come up, but rarely:
 
 ```text
-  ✔ 0.5 expected repeats from past terms
+✔ 0.5 expected repeats from the last 2 terms
 ```
 
-A bank that runs out. A section has 30 questions, and each term's exam draws 10:
+A bank that's used up. A section has 30 questions, and each term's exam draws 10:
 
-| Term  | Draws               | Why                                                    |
-| ----- | ------------------- | ------------------------------------------------------ |
-| F2025 | 10 new              | There's no past term.                                  |
-| F2026 | 10 new              | F2025's questions are avoided.                         |
-| W2027 | The last 10 new     | F2026's and F2025's questions are avoided.             |
-| F2027 | F2025's 10 again    | All 30 are used, so the oldest come back, with a warning. |
+| Term  | Draws            | Why                                                      |
+| ----- | ---------------- | -------------------------------------------------------- |
+| F2025 | 10 new           | There's no past term.                                    |
+| F2026 | 10 new           | F2025's questions are avoided.                           |
+| W2027 | The last 10 new  | F2026's and F2025's questions are avoided.               |
+| F2027 | F2025's 10 again | F2025 is 3 terms back, so its questions are fresh again. |
+
+With `memory: none`, F2027 gets the same questions, but with a warning, and so does every term after it.
 
 ## What the next build does
 
@@ -279,37 +287,37 @@ Exams in past terms don't change, see the end of this section.
 
 Before the exam's date:
 
-| Edit                                         | Next build                                                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Fix a stem                                   | Renders the fix.                                                                                                       |
-| Fix a choice's text                          | Renders the fix and keeps the printed choice order. A choice rewritten in entirely new words counts as removed and added. |
-| Move `#correct`, add or remove a choice      | Keeps the printed order as far as it can. A removed choice closes its gap; a new one goes last. Reports the new key.   |
-| Change a question's `points:`                | Splits the exam's points again and reports the changed points.                                                         |
-| Delete a drawn question                      | Draws a replacement from the same section, in the same place, with the same answer letter where it fits.               |
-| Delete a picked question                     | Stops: there's no such question in the bank.                                                                           |
-| Change a question's ID                       | A new ID is a new question. If the old one was used and the text is the same, the build stops.                         |
-| Add questions to the bank                    | Nothing: existing draws stay.                                                                                          |
-| Change `n` or `min` of a `#draw`             | Keeps the questions that still fit and draws the difference.                                                           |
-| Rename a section's label                     | Keeps the draw, if all its questions are in the renamed section.                                                       |
-| Add a `#draw`                                | Draws it; the other draws stay.                                                                                        |
-| Change `versions`                            | Keeps the existing versions and adds or drops versions at the end.                                                     |
-| Rename the exam file                         | A new exam with a new draw. The old entry stays in the lock, and its questions stay used.                              |
-| `--redraw`                                   | Draws everything again.                                                                                                |
+| Edit                                    | Next build                                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Fix a stem                              | Renders the fix.                                                                                                          |
+| Fix a choice's text                     | Renders the fix and keeps the printed choice order. A choice rewritten in entirely new words counts as removed and added. |
+| Move `#correct`, add or remove a choice | Keeps the printed order as far as it can. A removed choice closes its gap; a new one goes last. Reports the new key.      |
+| Change a question's `points:`           | Splits the exam's points again and reports the changed points.                                                            |
+| Delete a drawn question                 | Draws a replacement from the same section, in the same place, with the same answer letter where it fits.                  |
+| Delete a picked question                | Stops: there's no such question in the bank.                                                                              |
+| Change a question's ID                  | A new ID is a new question. If the old one was used and the text is the same, the build stops.                            |
+| Add questions to the bank               | Nothing: existing draws stay.                                                                                             |
+| Change `n` or `min` of a `#draw`        | Keeps the questions that still fit and draws the difference.                                                              |
+| Rename a section's label                | Keeps the draw, if all its questions are in the renamed section.                                                          |
+| Add a `#draw`                           | Draws it; the other draws stay.                                                                                           |
+| Change `versions`                       | Keeps the existing versions and adds or drops versions at the end.                                                        |
+| Rename the exam file                    | A new exam with a new draw. The old entry stays in the lock, and its questions stay used.                                 |
+| `--redraw`                              | Draws everything again.                                                                                                   |
 
 Reports compare question numbers, per version.
 After a new question moves the others down, later numbers show as changed too.
 
 After the exam's date, the exam is given:
 
-| Edit                           | Next build                                                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| Fix the bank                   | Keeps the printed questions and choice order, reports the key for the printed paper, re-renders the solutions. |
-| Delete a question from the bank | The solutions show a note with the question's answer on the paper, and the build lists it.                   |
-| Edit the exam file             | The recorded questions stay. Only the solution PDFs are rendered again.                                       |
-| Change a `#draw` or `#pick`    | Stops: the paper has the recorded questions. Undo the change, or copy the file to a new name.                 |
-| Change `versions`              | Stops: the paper has the recorded versions. Undo the change, or copy the file to a new name.                  |
-| Change `date:` to a later day  | If the new day is today or later, the exam is upcoming again. It keeps its draw, and the build renders all PDFs. |
-| `--redraw`                     | Stops: a given exam can't be drawn again. Copy the file to a new name instead.                                |
+| Edit                            | Next build                                                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Fix the bank                    | Keeps the printed questions and choice order, reports the key for the printed paper, re-renders the solutions.   |
+| Delete a question from the bank | The solutions show a note with the question's answer on the paper, and the build lists it.                       |
+| Edit the exam file              | The recorded questions stay. Only the solution PDFs are rendered again.                                          |
+| Change a `#draw` or `#pick`     | Stops: the paper has the recorded questions. Undo the change, or copy the file to a new name.                    |
+| Change `versions`               | Stops: the paper has the recorded versions. Undo the change, or copy the file to a new name.                     |
+| Change `date:` to a later day   | If the new day is today or later, the exam is upcoming again. It keeps its draw, and the build renders all PDFs. |
+| `--redraw`                      | Stops: a given exam can't be drawn again. Copy the file to a new name instead.                                   |
 
 Once a newer term starts, the earlier terms are frozen.
 Building one of their exams changes nothing and renders nothing, whatever its date or file says.

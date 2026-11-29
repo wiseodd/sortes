@@ -70,6 +70,8 @@ pub struct Exam {
     pub date: Option<String>,
     /// Share of the exam that may be expected to repeat from past terms.
     pub repeats: f64,
+    /// How many of the most recent past terms count for repeats; none for all.
+    pub memory: Option<usize>,
     pub bank: BTreeMap<String, Question>,
     pub requests: Vec<Request>,
     /// The requests as Typst reported them, for comparing with the lock.
@@ -86,6 +88,8 @@ struct ExamMeta {
     max_run: usize,
     #[serde(default)]
     repeats: Option<f64>,
+    #[serde(default)]
+    memory: Option<usize>,
     #[serde(default)]
     date: Option<String>,
     questions: Vec<Question>,
@@ -131,6 +135,7 @@ impl Exam {
             seed: meta.seed,
             max_run: meta.max_run.max(1),
             repeats: meta.repeats.unwrap_or(0.1),
+            memory: meta.memory,
             date: meta.date,
             bank: meta
                 .questions
@@ -1116,7 +1121,7 @@ mod tests {
         let items = vec![
             json!({"sortes-tag": "draw", "section": "a", "n": 2, "min": {"compute": 1}}),
             json!({"sortes-tag": "exam", "title": "Midterm", "versions": 2, "points": 10, "seed": 5,
-                   "max-run": 0, "date": "2027-02-26", "questions": [
+                   "max-run": 0, "date": "2027-02-26", "memory": 2, "questions": [
                 {"id": "q1", "section": "a", "kind": "compute", "choices": 4, "correct": [1],
                  "points": null, "shuffle": true}
             ]}),
@@ -1131,6 +1136,7 @@ mod tests {
             (2, Some(10.0), Some(5), 1)
         );
         assert_eq!(e.repeats, 0.1);
+        assert_eq!(e.memory, Some(2));
         assert_eq!(e.date.as_deref(), Some("2027-02-26"));
         assert_eq!(e.bank["q1"].kind.as_deref(), Some("compute"));
 

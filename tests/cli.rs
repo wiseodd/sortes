@@ -704,7 +704,9 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
     d.ok(&["build", "c/W2025/quiz.typ"]);
     let out = d.ok(&["build", "c/W2026/quiz.typ"]);
     assert!(
-        out.contains("✔ 0.0 expected repeats from past terms (avoided where possible: W2025/quiz)"),
+        out.contains(
+            "✔ 0.0 expected repeats from the last 2 terms (avoided where possible: W2025/quiz)"
+        ),
         "{out}"
     );
 
@@ -720,7 +722,7 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
 
     let out = d.ok(&["build", "c/W2027/quiz.typ"]);
     assert!(
-        out.contains("About 2.0 of 4 questions are expected to repeat from past terms, more than the 0% you allow"),
+        out.contains("About 2.0 of 4 questions are expected to repeat from the last 2 terms, more than the 0% you allow. Write more questions, or remember fewer terms with memory:."),
         "{out}"
     );
 
@@ -756,6 +758,58 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
     assert!(out.contains(frozen), "{out}");
 
     assert_eq!(d.read("c/W2026/sortes.lock"), lock);
+}
+
+#[test]
+fn terms_beyond_memory_are_forgotten() {
+    need_typst!();
+    let d = Dir::new();
+    course(&d, &bank(&[("s", 4)]), "W2025");
+    d.ok(&["term", "c/W2026"]);
+    d.ok(&["term", "c/W2027"]);
+    let quiz = |date: &str, memory: &str| {
+        exam(
+            &format!("date: \"{date}\", repeats: 0%, memory: {memory}"),
+            "#draw(<s>, 2)",
+        )
+    };
+    d.write("c/W2025/quiz.typ", &quiz("2025-02-01", "2"));
+    d.write("c/W2026/quiz.typ", &quiz("2026-02-01", "2"));
+    d.ok(&["build", "c/W2025/quiz.typ"]);
+    d.ok(&["build", "c/W2026/quiz.typ"]);
+    let w25 = ids(&d.lock("c/W2025/sortes.lock"), "quiz");
+
+    // Remembering only W2026, W2025's questions are fresh again.
+    d.write("c/W2027/quiz.typ", &quiz("2999-02-01", "1"));
+    let out = d.ok(&["build", "c/W2027/quiz.typ"]);
+    assert!(
+        out.contains(
+            "✔ 0.0 expected repeats from the last term (avoided where possible: W2026/quiz)"
+        ),
+        "{out}"
+    );
+    let mut w27 = ids(&d.lock("c/W2027/sortes.lock"), "quiz");
+    w27.sort();
+    let mut w25 = w25;
+    w25.sort();
+    assert_eq!(w27, w25);
+
+    // Remembering every term, all four questions are repeats.
+    d.write("c/W2027/quiz.typ", &quiz("2999-02-01", "none"));
+    let out = d.ok(&["build", "c/W2027/quiz.typ", "--redraw"]);
+    assert!(
+        out.contains("! About 2.0 of 2 questions are expected to repeat from past terms, more than the 0% you allow. Write more questions, or remember fewer terms with memory:."),
+        "{out}"
+    );
+
+    d.write("c/W2027/quiz.typ", &quiz("2999-02-01", "-1"));
+    let out = d.fail(&["build", "c/W2027/quiz.typ"]);
+    assert!(
+        out.contains(
+            "✘ memory is how many past terms count, like memory: 2, or none for all of them"
+        ),
+        "{out}"
+    );
 }
 
 #[test]

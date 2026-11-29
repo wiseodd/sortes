@@ -1,6 +1,6 @@
 ---
 title: Guide
-description: Install sortes, write a question bank, and build exams from it, term after term.
+description: Sortes usage guide
 ---
 
 `sortes` makes exams from a question bank.
@@ -17,8 +17,7 @@ Then:
 uv tool install sortes
 ```
 
-`cargo install sortes` works too.
-sortes runs on macOS (Apple silicon) and Linux (amd64, arm64).
+sortes runs on macOS (Apple silicon) and Linux (x86, ARM).
 On Windows, use WSL.
 
 ## Quickstart
@@ -30,16 +29,16 @@ sortes term F2026
 sortes build F2026/midterm.typ
 ```
 
-`init` creates the course: `bank.typ` with a few example questions, and `typst.toml`.
-`term` creates a folder for a term with an example exam, `midterm.typ`.
+The command `init` creates the course: `bank.typ` with a few example questions, and `typst.toml`.
+Meanwhile, `term` creates a folder for a term with an example exam, `midterm.typ`.
 The build prints:
 
 ```text
-  Midterm · 9 questions · 2 versions · 20 points
-  ✔ Drew <regression>, <classification> (seed 485337375)
-    F2026/sortes.lock
-    F2026/PDFs/midterm-A.pdf, midterm-B.pdf
-    F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
+Midterm · 9 questions · 2 versions · 20 points
+✔ Drew <regression>, <classification> (seed 485337375)
+  F2026/sortes.lock
+  F2026/PDFs/midterm-A.pdf, midterm-B.pdf
+  F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
 ```
 
 The course now looks like this:
@@ -56,7 +55,7 @@ exams/
 
 ## Preview
 
-`init` also installs the sortes Typst package as `@local/sortes`, so your editor can compile the bank and the exams.
+The `init` command also installs the sortes Typst package as `@local/sortes`, so your editor can compile the bank and the exams.
 Use the course folder (the one with `typst.toml`) as the project root, because exams include `../bank.typ`.
 With [tinymist](https://github.com/Myriad-Dreamin/tinymist), open the course folder.
 With the Typst CLI, pass `--root`:
@@ -123,8 +122,8 @@ A new ID is a new question.
 If a question that an exam used comes back under a new ID with exactly the same text, the build stops:
 
 ```text
-  ✘ <robust-loss> is <outlier-fix> under a new ID. IDs are permanent, because exams and past terms know questions by them.
-    Change it back to <outlier-fix>.
+✘ <robust-loss> is <outlier-fix> under a new ID. IDs are permanent, because exams and past terms know questions by them.
+  Change it back to <outlier-fix>.
 ```
 
 If your course has a file of math macros, import it at the top of `bank.typ` as usual:
@@ -238,11 +237,11 @@ Across a version, the right answers are spread evenly over the letters, with no 
 Building again keeps everything:
 
 ```text
-  Midterm · 9 questions · 2 versions · 20 points
-  ✔ Kept the draw in sortes.lock
-    F2026/sortes.lock
-    F2026/PDFs/midterm-A.pdf, midterm-B.pdf
-    F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
+Midterm · 9 questions · 2 versions · 20 points
+✔ Kept the draw in sortes.lock
+  F2026/sortes.lock
+  F2026/PDFs/midterm-A.pdf, midterm-B.pdf
+  F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
 ```
 
 So you can fix the bank and the template and rebuild as often as you like.
@@ -250,9 +249,9 @@ A fixed question stays where it was, with its choices in the printed order.
 When a build changes the answer key or the points, it says which question numbers changed in which version:
 
 ```text
-  ! Edited since the last build, kept the printed choice order: <normal-eq-purpose>
-  ! Answer key changed in version A: 2 A→C
-  ! Answer key changed in version B: 3 A→D
+! Edited since the last build, kept the printed choice order: <normal-eq-purpose>
+! Answer key changed in version A: 2 A→C
+! Answer key changed in version B: 3 A→D
 ```
 
 If you delete a drawn question from the bank, the next build draws a replacement from the same section and puts it in the same place.
@@ -282,19 +281,19 @@ Within a term, exams never draw the same question.
 If the bank runs out, the build says so:
 
 ```text
-  ✘ <regression> has 1 unused question (5 are in midterm); #draw(<regression>, 3) asks for 3.
-    Write 2 more, or draw fewer.
+✘ <regression> has 1 unused question (5 are in midterm); #draw(<regression>, 3) asks for 3.
+  Write 2 more, or draw fewer.
 ```
 
-Questions from past terms aren't banned for a fixed number of terms.
-Instead, `repeats:` caps how many of an exam's questions are expected to repeat from past terms, 10% by default.
+Questions from past terms can appear in the current term.
+The option `repeats:` caps the expected number of repeat, 10% by default.
 The build avoids the newest past exam's questions first, then the next newest, only as far as it needs to stay under the cap.
 So the questions you used most recently are the last to come back, and once the bank is used up, the oldest come back first.
 The reference explains [how repeats are counted](/reference/#repeats-from-past-terms).
 When the bank is too small to stay under the cap, the build tells you:
 
 ```text
-  ! About 1.0 of 9 questions are expected to repeat from past terms, more than the 10% you allow; the bank is small for this exam. (avoided where possible: F2026/midterm)
+! About 1.0 of 9 questions are expected to repeat from past terms, more than the 10% you allow; the bank is small for this exam. (avoided where possible: F2026/midterm)
 ```
 
 Once the next term starts, the earlier terms are frozen.
@@ -303,14 +302,14 @@ So finish regrades, see [below](#after-the-exam), before you start the next term
 Building an exam of a past term again only prints:
 
 ```text
-  ✔ quiz is from a past term (W2027 is newer), so it stays as recorded. Its PDFs are in F2026/PDFs.
+✔ quiz is from a past term (W2027 is newer), so it stays as recorded. Its PDFs are in F2026/PDFs.
 ```
 
 A past term can't get new exams either:
 
 ```text
-  ✘ F2026 is a past term (W2027 is newer), so it can't get new exams.
-    Make new exams in W2027.
+✘ F2026 is a past term (W2027 is newer), so it can't get new exams.
+  Make new exams in W2027.
 ```
 
 ## After the exam
@@ -321,10 +320,10 @@ You can still fix the bank: a wrong key, a typo, an ambiguous choice.
 The build then updates the key for the paper the students hold and re-renders only the solution PDFs:
 
 ```text
-  ✔ midterm was given on 2026-11-20; its questions stay as printed
-  ! Answer key changed in version A: 5 C→B
-  ! Answer key changed in version B: 8 B→A
-    F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
+✔ midterm was given on 2026-11-20; its questions stay as printed
+! Answer key changed in version A: 5 C→B
+! Answer key changed in version B: 8 B→A
+  F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
 ```
 
 Use the new solutions to regrade.
@@ -334,7 +333,7 @@ If the exam is postponed, change its `date:` to the new day.
 The next build keeps the draw and treats the exam as upcoming again:
 
 ```text
-  ! midterm's date moved from 2026-11-20 to 2026-11-27; it's not given yet
+! midterm's date moved from 2026-11-20 to 2026-11-27; it's not given yet
 ```
 
 A given exam can't be drawn again.
