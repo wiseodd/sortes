@@ -422,26 +422,24 @@ fn report_draw(
         Some(m) => format!("the last {m} terms"),
     };
 
-    // Expected counts to one decimal, without a trailing ".0".
-    let round = |x: f64| fmt_points((x * 10.0).round() / 10.0);
-
     if outcome.over {
-        let about = round(expected);
+        let (about, cap) = expected_and_cap(expected, exam.repeats * n as f64);
         let drawn = if about == "1" {
             "drawn question is"
         } else {
             "drawn questions are"
         };
         ui::note(&format!(
-            "About {about} {drawn} expected to repeat from {terms}, more than the {} that {}% of {n} questions allows. Write more questions, or set memory: {} to count fewer past terms.{avoided}",
-            round(exam.repeats * n as f64),
+            "About {about} {drawn} expected to repeat from {terms}, more than the {cap} that {}% of {n} {} allows. Write more questions, or set memory: {} to count fewer past terms.{avoided}",
             fmt_points(exam.repeats * 100.0),
+            plural(n, "question"),
             past_terms.saturating_sub(1)
         ));
     } else {
+        // One decimal, without a trailing ".0".
         ui::ok(&format!(
             "{} expected repeats from {terms}{avoided}",
-            round(expected)
+            fmt_points((expected * 10.0).round() / 10.0)
         ));
     }
 
@@ -486,6 +484,21 @@ fn recorded_key(e: &Entry) -> Key {
     } else {
         e.key.clone()
     }
+}
+
+/// The expected repeats and their cap as text, with as many decimals (one to
+/// three) as it takes for them not to read the same.
+fn expected_and_cap(expected: f64, cap: f64) -> (String, String) {
+    let at = |x: f64, digits: i32| {
+        let scale = 10f64.powi(digits);
+        fmt_points((x * scale).round() / scale)
+    };
+
+    let mut digits = 1;
+    while digits < 3 && at(expected, digits) == at(cap, digits) {
+        digits += 1;
+    }
+    (at(expected, digits), at(cap, digits))
 }
 
 /// Which question numbers' answers changed, one message per version.
@@ -759,6 +772,20 @@ mod tests {
         );
 
         assert!(key_changes("midterm", 2, &old, &old, pdfs).is_empty());
+    }
+
+    #[test]
+    fn expected_repeats_and_cap_never_read_the_same() {
+        // One decimal when that tells them apart.
+        assert_eq!(expected_and_cap(2.0, 0.4), ("2".into(), "0.4".into()));
+        assert_eq!(expected_and_cap(0.5, 0.0), ("0.5".into(), "0".into()));
+        // More decimals when one decimal would make them look equal.
+        assert_eq!(
+            expected_and_cap(3.0 / 7.0, 0.4),
+            ("0.43".into(), "0.4".into())
+        );
+        assert_eq!(expected_and_cap(1.0, 0.99), ("1".into(), "0.99".into()));
+        assert_eq!(expected_and_cap(1.0, 0.999), ("1".into(), "0.999".into()));
     }
 
     #[test]
