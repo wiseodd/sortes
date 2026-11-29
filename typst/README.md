@@ -5,7 +5,7 @@ Question banks in Typst, sampled into exams with balanced versions.
 This is the Typst half of [sortes](https://sortes.kristia.de).
 You write the bank and the exams with it, and preview both in your editor.
 The [`sortes`](https://github.com/wiseodd/sortes) command draws each exam's questions, shuffles them into versions whose answer letters are spread evenly, and renders the print and solution PDFs.
-Install it with `uv tool install sortes`.
+Install it with `brew install wiseodd/tap/sortes` or `uv tool install sortes`.
 
 ## Bank
 

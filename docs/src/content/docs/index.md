@@ -10,8 +10,13 @@ It remembers what it drew, so rebuilding an exam gives the same exam, and later 
 
 ## Install
 
-Install [Typst](https://github.com/typst/typst#installation) and [`uv`](https://docs.astral.sh/uv/#installation).
-Then:
+With [Homebrew](https://brew.sh), which also installs Typst:
+
+```bash
+brew install wiseodd/tap/sortes
+```
+
+Or install [Typst](https://github.com/typst/typst#installation) and [`uv`](https://docs.astral.sh/uv/#installation), then:
 
 ```bash
 uv tool install sortes

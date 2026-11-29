@@ -17,8 +17,13 @@
 
 ## Installation
 
-Install [Typst](https://github.com/typst/typst#installation) and [`uv`](https://docs.astral.sh/uv/#installation).
-Then:
+With [Homebrew](https://brew.sh), which also installs Typst:
+
+```bash
+brew install wiseodd/tap/sortes
+```
+
+Or install [Typst](https://github.com/typst/typst#installation) and [`uv`](https://docs.astral.sh/uv/#installation), then:
 
 ```bash
 uv tool install sortes
