@@ -267,6 +267,7 @@ exams/                  the course
 A term is any directory next to `bank.typ` with a `sortes.lock`.
 Terms are ordered by the dates of their exams, not by their names.
 For an exam without `date:`, the day it was first drawn counts.
+A term's past terms are the ones that started before it.
 
 ### `sortes.lock`
 
@@ -363,6 +364,7 @@ After the exam's date, the exam is given, and it's frozen:
 
 The exam file still has to compile, since sortes reads its `date:` from it.
 
-Once a newer term starts, the earlier terms are frozen too.
-Building one of their exams changes nothing and renders nothing, whatever its date or file says.
-A new exam in a past term stops the build.
+Once a newer term has given an exam, the earlier terms are frozen too.
+Drafting next term's exams early doesn't freeze anything.
+Building an exam of a frozen term changes nothing and renders nothing, whatever its date or file says, and `--redraw` stops.
+A new exam in a frozen term stops the build.
