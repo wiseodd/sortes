@@ -59,6 +59,16 @@ sortes needs `typst` on your `PATH`.
 Set `SORTES_TYPST` to use another binary.
 Output is colored in a terminal, unless you set `NO_COLOR`.
 
+### `sortes completions`
+
+```bash
+sortes completions <shell>
+```
+
+Prints the completion script for `bash`, `zsh` or `fish`.
+Load it the way your shell expects, e.g. for bash, add `source <(sortes completions bash)` to `~/.bashrc`.
+It isn't listed in `sortes --help`.
+
 ## Bank
 
 ### `q`

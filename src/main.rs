@@ -10,7 +10,7 @@ mod ui;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 
 /// Question banks in Typst, sampled into exams with balanced versions.
 #[derive(Parser)]
@@ -45,6 +45,12 @@ enum Command {
         #[arg(long)]
         seed: Option<u64>,
     },
+    /// Print the shell completion script for bash, zsh or fish
+    #[command(hide = true)]
+    Completions {
+        /// The shell, e.g. zsh
+        shell: clap_complete::Shell,
+    },
 }
 
 fn main() -> ExitCode {
@@ -53,6 +59,10 @@ fn main() -> ExitCode {
         Command::Init { dir } => init::course(dir),
         Command::Term { dir } => init::term(dir),
         Command::Build { exam, redraw, seed } => build::run(&exam, redraw, seed),
+        Command::Completions { shell } => {
+            clap_complete::generate(shell, &mut Cli::command(), "sortes", &mut std::io::stdout());
+            Ok(())
+        }
     };
 
     match result {

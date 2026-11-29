@@ -761,6 +761,31 @@ fn terms_beyond_memory_are_forgotten() {
 }
 
 #[test]
+fn prints_shell_completions() {
+    for (shell, mark) in [
+        ("bash", "complete -F"),
+        ("zsh", "#compdef sortes"),
+        ("fish", "complete -c sortes"),
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_sortes"))
+            .args(["completions", shell])
+            .output()
+            .unwrap();
+        let script = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "{shell}");
+        assert!(script.contains(mark), "{shell}: {script}");
+        assert!(script.contains("build"), "{shell}: {script}");
+    }
+
+    // Instructors don't need it, so the help doesn't list it.
+    let help = Command::new(env!("CARGO_BIN_EXE_sortes"))
+        .arg("--help")
+        .output()
+        .unwrap();
+    assert!(!String::from_utf8_lossy(&help.stdout).contains("completions"));
+}
+
+#[test]
 fn renamed_id_is_stopped() {
     need_typst!();
     let d = Dir::new();
