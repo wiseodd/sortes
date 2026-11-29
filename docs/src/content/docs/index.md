@@ -93,17 +93,24 @@ The bank is one Typst file, `bank.typ`:
   #why[Absolute errors grow linearly, so outliers pull less on the fit.]
 ]
 
-#q(<normal-eq-derive>, points: 4, height: 5cm)[
+#q(<normal-eq-shape>)[
+  $bold(X)$ has $N$ rows and $D$ columns. What is the shape of $bold(X)^top bold(X)$?
+  #blank(expect: [a *shape*])[$D times D$]
+]
+
+#q(<normal-eq-derive>, points: 4)[
   Derive the normal equation for linear regression.
-  #answer[Set the gradient of the squared error to zero and solve for $bold(theta)$.]
+  #answer(height: 5cm)[Set the gradient of the squared error to zero and solve for $bold(theta)$.]
 ]
 ```
 
-A question is `#q(<id>)[...]`: the stem, then a `-` list of 2 to 5 choices.
-Wrap the right choice in `#correct[...]`.
-Several `#correct` choices make a multi-select question.
-A question without a list is a written question, and `#answer[...]` holds its model answer.
-`#why[...]` is an explanation that only the solutions show.
+A question is `#q(<id>)[...]`: the stem, then how students answer it, in one of three forms.
+
+- **Choices:** a `-` list of 2 to 5 choices, with the right one wrapped in `#correct[...]`. Several `#correct` choices make a multi-select question.
+- **One line:** `#blank[...]` holds the model answer. Students write on a single line, labelled with what to write when you give `expect:`.
+- **A box:** `#answer[...]` holds the model answer. Students write in a box `height:` tall, 4cm unless you say otherwise.
+
+`#why[...]` is an explanation that only the solutions show, e.g. the answers you also accept.
 
 A heading with a label, like `= Regression <regression>`, starts a section.
 Exams draw questions from sections.
@@ -130,7 +137,7 @@ If your course has a file of math macros, import it at the top of `bank.typ` as 
 The questions keep the bank's macros in every exam.
 Import the file in an exam, as `"../math_commands.typ"`, only if the exam's own text uses them.
 
-The [reference](/reference/#q) lists the options of `q`: `kind`, `points`, `height`, `cols` and `shuffle`.
+The [reference](/reference/#q) lists the options of `q`: `kind`, `points`, `cols` and `shuffle`.
 
 ## Make an exam
 

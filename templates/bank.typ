@@ -1,8 +1,10 @@
 #import "@local/sortes:0.1.0": *
 
-// A question is #q(<id>)[...]: the stem, then a "-" list of choices with the
-// right one wrapped in #correct[...]. Several #correct choices make it
-// multi-select. A question without a list is a written question.
+// A question is #q(<id>)[...]: the stem, then one of
+// - a "-" list of choices, the right one wrapped in #correct[...]
+//   (several #correct choices make it multi-select),
+// - #blank[...]: answered on one line,
+// - #answer[...]: answered in a box.
 // A heading with a label is a section that exams can draw from.
 
 = Supervised Learning and Regression <regression>
@@ -64,9 +66,14 @@
   - The computation does not converge
 ]
 
-#q(<normal-eq-derive>, points: 4, height: 5cm)[
+#q(<normal-eq-derive>, points: 4)[
   Derive the normal equation for linear regression with the squared error.
-  #answer[Set $nabla_bold(theta) 1/2 norm(hat(bold(X)) bold(theta) - bold(y))^2 = hat(bold(X))^top (hat(bold(X)) bold(theta) - bold(y)) = 0$ and solve: $bold(theta)^* = (hat(bold(X))^top hat(bold(X)))^(-1) hat(bold(X))^top bold(y)$.]
+  #answer(height: 5cm)[Set $nabla_bold(theta) 1/2 norm(hat(bold(X)) bold(theta) - bold(y))^2 = hat(bold(X))^top (hat(bold(X)) bold(theta) - bold(y)) = 0$ and solve: $bold(theta)^* = (hat(bold(X))^top hat(bold(X)))^(-1) hat(bold(X))^top bold(y)$.]
+]
+
+#q(<normal-eq-shape>)[
+  $hat(bold(X))$ has $N$ rows and $D$ columns. What is the shape of $hat(bold(X))^top hat(bold(X))$?
+  #blank(expect: [a *shape*])[$D times D$]
 ]
 
 = Maximum Likelihood and Classification <classification>

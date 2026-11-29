@@ -53,38 +53,66 @@ Set `SORTES_TYPST` to use a different binary.
 ### `q`
 
 ```typst
-#q(<id>, kind: none, points: none, height: 4cm, cols: 1, shuffle: true)[
+#q(<id>, kind: none, points: none, cols: 1, shuffle: true)[
   Stem.
   - Choice
   - #correct[Right choice]
   #why[Explanation.]
+]
+
+#q(<id>)[
+  Stem.
+  #blank(expect: [a *number*])[Model answer]
+]
+
+#q(<id>)[
+  Stem.
+  #answer(height: 4cm)[Model answer]
 ]
 ```
 
 The first argument is the question's ID, written as a label.
 IDs are unique in the bank and permanent; see [what the next build does](#what-the-next-build-does).
 
-The choices are the `-` list that ends the question, 2 to 5 of them.
-A list followed by more text belongs to the stem.
-With one `#correct` choice the question is single-answer; with several, multi-select (drawn with square boxes).
-Without a list, it's a written question.
+A question is answered in one of three forms:
+
+- **Choices:** the `-` list that ends the question, 2 to 5 of them. A list followed by more text belongs to the stem. With one `#correct` choice the question is single-answer; with several, multi-select (drawn with square boxes).
+- **One line:** a `#blank`.
+- **A box:** an `#answer`, or nothing at all.
+
+A question with two forms, like choices and a `#blank`, stops the build.
 
 | Option    | Default | Example            | Description                                                                                          |
 | --------- | ------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
 | `kind`    | none    | `kind: "compute"`  | Any name. `#draw(..., min: (compute: 1))` asks for at least that many questions of a kind.             |
 | `points`  | none    | `points: 4`        | The question's points. Without it, the question shares what's left of the exam's `points:`.          |
-| `height`  | `4cm`   | `height: 6cm`      | Height of the answer box of a written question in the print copy. The solution copy fits the answer. |
 | `cols`    | `1`     | `cols: 2`          | Columns for the choices.                                                                             |
 | `shuffle` | `true`  | `shuffle: false`   | Shuffle the choices in each version. Use `false` for choices like "All of the above".                |
 
 Only single-answer questions with shuffled choices count toward the balanced answer letters.
 
-### `correct`, `why`, `answer`
+### `correct`, `why`, `blank`, `answer`
 
 `#correct[...]` wraps a right choice.
 `#why[...]` is an explanation, shown under the question in the solutions.
-`#answer[...]` is the model answer of a written question, shown in its box in the solutions.
-`why` and `answer` go on their own line in the question, outside the list items.
+`blank`, `answer` and `why` go on their own line in the question, outside the list items.
+
+```typst
+#blank(expect: none)[Model answer]
+#answer(height: 4cm)[Model answer]
+```
+
+`#blank[...]` makes a one-line question. The print copy has a line labelled "Answer (on ONE line):"; the solutions show the model answer on it.
+
+| Option   | Default | Example                 | Description                                                                 |
+| -------- | ------- | ----------------------- | --------------------------------------------------------------------------- |
+| `expect` | none    | `expect: [a *number*]`  | What to write, shown in the label: "Answer (a **number** on ONE line):".    |
+
+`#answer[...]` makes a question answered in a box. The solutions show the model answer in the box, which fits its contents.
+
+| Option   | Default | Example        | Description                                 |
+| -------- | ------- | -------------- | ------------------------------------------- |
+| `height` | `4cm`   | `height: 6cm`  | Height of the answer box in the print copy. |
 
 ### Sections
 

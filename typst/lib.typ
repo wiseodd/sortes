@@ -1,6 +1,7 @@
 // sortes: question banks and sampled exams.
 //
 // Bank:  #q(<id>)[Stem. - choice - #correct[choice] ...]
+//        #q(<id>)[Stem. #blank[one-line answer]]   #q(<id>)[Stem. #answer[long answer]]
 // Exam:  #show: sortes.with(bank: include "bank.typ", lock: json("sortes.lock"))
 //        #draw(<section>, 5)   #pick(<id>, ...)
 
@@ -25,7 +26,13 @@
 #let _tag(name, body) = metadata(("sortes-tag": name, body: body))
 #let correct(body) = _tag("correct", body)
 #let why(body) = _tag("why", body)
-#let answer(body) = _tag("answer", body)
+
+/// The model answer of a question answered on one line. `expect` says what
+/// to write, e.g. `expect: [a *number*]`, and shows next to the line.
+#let blank(expect: none, body) = metadata(("sortes-tag": "blank", body: body, expect: expect))
+
+/// The model answer of a question answered in a box `height` tall.
+#let answer(height: 4cm, body) = metadata(("sortes-tag": "answer", body: body, height: height))
 
 #let _tagged(c) = {
   if type(c) != content { return none }
@@ -40,9 +47,9 @@
 }
 
 #let _trim(xs) = {
-  let blank(x) = x.func() in (_space, parbreak, linebreak)
-  while xs.len() > 0 and blank(xs.first()) { xs = xs.slice(1) }
-  while xs.len() > 0 and blank(xs.last()) { xs = xs.slice(0, -1) }
+  let empty(x) = x.func() in (_space, parbreak, linebreak)
+  while xs.len() > 0 and empty(xs.first()) { xs = xs.slice(1) }
+  while xs.len() > 0 and empty(xs.last()) { xs = xs.slice(0, -1) }
   xs
 }
 
@@ -121,6 +128,21 @@
             if j == none { text(fill: luma(120))[_(removed from the bank since this exam was given)_] } else { d.choices.at(j) },
           ))
         )
+      } else if d.form == "blank" {
+        v(0.2em)
+        grid(
+          columns: (auto, 1fr),
+          column-gutter: 0.75em,
+          align: horizon,
+          [*Answer* (#if d.expect != none [#d.expect on] *ONE line*):],
+          box(
+            width: 100%,
+            height: 2em,
+            inset: (x: 6pt),
+            stroke: 0.5pt + if sol { _blue } else { black },
+            align(left + horizon, if sol and d.answer != none { text(fill: _blue, d.answer) }),
+          ),
+        )
       } else {
         v(0.2em)
         block(
@@ -146,10 +168,13 @@
 
 /// A question. Its first argument is its ID, written as a label.
 ///
-/// Choices are a `-` list; wrap each right one in `#correct[...]`. More than
-/// one correct choice makes it multi-select. A question with no list is a
-/// written question; put the model answer in `#answer[...]`.
-#let q(id, body, kind: none, points: none, height: 4cm, shuffle: true, cols: 1) = {
+/// A question is one of three forms:
+/// - choices: a `-` list, each right one wrapped in `#correct[...]`. More than
+///   one correct choice makes it multi-select.
+/// - one line: the model answer in `#blank[...]`.
+/// - a box: the model answer in `#answer[...]`. A question with neither
+///   choices nor a `#blank` gets a box too.
+#let q(id, body, kind: none, points: none, shuffle: true, cols: 1) = {
   assert(
     type(id) == label,
     message: "sortes: a question starts with its ID, written as a label: #q(<my-question>)[...]",
@@ -161,13 +186,14 @@
   // question holds the choices; a list followed by more text is part of the stem.
   let run = ()
   let why-text = none
-  let answer-text = none
+  // The #blank or #answer, if any.
+  let written = ()
   for c in children {
     let t = _tagged(c)
     if t != none and t.at("sortes-tag") == "why" {
       why-text = t.body
-    } else if t != none and t.at("sortes-tag") == "answer" {
-      answer-text = t.body
+    } else if t != none and t.at("sortes-tag") in ("blank", "answer") {
+      written.push(t)
     } else if c.func() == list.item or (run.len() > 0 and c.func() in (_space, parbreak)) {
       run.push(c)
     } else {
@@ -187,6 +213,19 @@
       choices.push(c.body)
     }
   }
+
+  let marker(t) = if t.at("sortes-tag") == "blank" { "a #blank" } else { "an #answer" }
+  let forms = (if choices.len() > 0 { ("choices",) } else { () }) + written.map(marker)
+  assert(
+    forms.len() <= 1,
+    message: "sortes: question <"
+      + name
+      + "> has "
+      + forms.slice(0, calc.min(2, forms.len())).join(" and ")
+      + "; give it one of: choices, a #blank, or an #answer",
+  )
+  let written = written.at(0, default: (:))
+
   if choices.len() > 0 {
     assert(right.len() > 0, message: "sortes: question <" + name + "> has no choice marked #correct[...]")
     assert(
@@ -203,14 +242,16 @@
     id: name,
     kind: kind,
     points: points,
-    height: height,
+    form: if choices.len() > 0 { "choices" } else { written.at("sortes-tag", default: "answer") },
+    height: written.at("height", default: 4cm),
+    expect: written.at("expect", default: none),
     shuffle: shuffle,
     cols: cols,
     stem: _trim(stem).join(),
     choices: choices,
     correct: right,
     why: why-text,
-    answer: answer-text,
+    answer: written.at("body", default: none),
   )
   metadata(d)
   _render(d, points: points, show-id: true)

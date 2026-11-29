@@ -822,6 +822,83 @@ fn bank_mistakes_name_the_question_and_place() {
 }
 
 #[test]
+fn written_questions_take_one_line_or_a_box() {
+    need_typst!();
+    let d = Dir::new();
+    let written = "
+#q(<short>)[
+  What is $2 + 2$?
+  #blank(expect: [a *number*])[$4$]
+  #why[Also accept four.]
+]
+
+#q(<long>, points: 4)[
+  Explain addition.
+  #answer(height: 6cm)[Counting on.]
+]
+
+#q(<open>)[
+  Explain subtraction.
+]
+";
+    course(&d, &(bank(&[("s", 2)]) + written), "T");
+    d.write(
+        "c/T/quiz.typ",
+        &exam("", "#pick(<short>, <long>, <open>, <s1>)"),
+    );
+
+    d.ok(&["build", "c/T/quiz.typ"]);
+    let lock = d.lock("c/T/sortes.lock");
+    assert_eq!(key(&lock, "quiz", "A")[..3], ["", "", ""]);
+    assert!(d.path("c/T/PDFs/quiz-sol.pdf").is_file());
+}
+
+#[test]
+fn a_question_is_one_form() {
+    need_typst!();
+    let d = Dir::new();
+    let good = bank(&[("s", 2)]);
+    course(&d, &good, "T");
+    d.write("c/T/quiz.typ", &exam("", "#pick(<s1>)"));
+
+    for (extra, what) in [
+        ("  #blank[x]\n", "choices and a #blank"),
+        ("  #answer[x]\n", "choices and an #answer"),
+    ] {
+        d.write(
+            "c/bank.typ",
+            &good.replace(
+                "  - s2 fourth option\n",
+                &format!("  - s2 fourth option\n{extra}"),
+            ),
+        );
+        let out = d.fail(&["build", "c/T/quiz.typ"]);
+        assert!(
+            out.contains(&format!(
+                "✗ question <s2> has {what}; give it one of: choices, a #blank, or an #answer"
+            )),
+            "{out}"
+        );
+        assert!(
+            out.contains(&format!("bank.typ:{}:", line_of(&good, "#q(<s2>)"))),
+            "{out}"
+        );
+    }
+
+    d.write(
+        "c/bank.typ",
+        &format!("{good}\n#q(<both>)[\n  Why?\n  #blank[x]\n  #answer[y]\n]\n"),
+    );
+    let out = d.fail(&["build", "c/T/quiz.typ"]);
+    assert!(
+        out.contains(
+            "✗ question <both> has a #blank and an #answer; give it one of: choices, a #blank, or an #answer"
+        ),
+        "{out}"
+    );
+}
+
+#[test]
 fn given_exam_requests_cannot_change() {
     need_typst!();
     let d = Dir::new();
