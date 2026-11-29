@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center">Question banks in Typst, sampled into exams with balanced versions</p>
+<p align="center">Exam sampler for Typst. Sortes (SOR-tays) is Latin for random draws.</p>
 
 <p align="center">
   <a href="https://sortes.kristia.de"><img alt="Docs: Guide" src="https://img.shields.io/badge/docs-guide-171717?style=for-the-badge"></a>
