@@ -143,7 +143,7 @@ Questions under a heading without a label can only be picked.
 | `date`     | none         | `"2027-02-26"`             | The day of the exam, as `"YYYY-MM-DD"` or a `datetime`. After it, the exam is given.                                     |
 | `versions` | `1`          | `4`                        | Number of versions, 1 to 26, named A, B, C, …                                                                            |
 | `points`   | none         | `100`                      | The exam's total. Questions without `points:` share what's left, in half-point steps.                                    |
-| `repeats`  | `10%`        | `20%`                      | How much of the exam may be expected to repeat from past terms.                                                          |
+| `repeats`  | `10%`        | `20%`                      | How much of the exam may be expected to repeat from past terms. See [repeats from past terms](#repeats-from-past-terms). |
 | `choices`  | `"lettered"` | `"bubbled"`                | `"lettered"` prints A–E in the bubbles, for bubble sheets. `"bubbled"` prints empty bubbles.                             |
 | `seed`     | none         | `42`                       | Seed for a new draw, if `--seed` isn't given.                                                                            |
 | `max-run`  | `3`          | `2`                        | The most times the same answer letter may appear in a row in a version.                                                  |
@@ -238,6 +238,39 @@ It also keeps a fingerprint of each drawn question's text, to follow later edits
 
 Typst reads the lock to render the exam, and `sortes build` reads the locks of all terms to know which questions are used.
 Commit it with the exams, and don't edit it by hand.
+
+## Repeats from past terms
+
+Within a term, exams never share a question.
+Questions used in past terms, the other term folders, may come back, but `repeats:` limits how many.
+The expected number of questions that repeat from past terms must stay under `repeats` times the exam's number of questions.
+For 40 questions and the default 10%, that's 4.
+
+The number is expected because the draw is random.
+If 5 of the 50 questions a `#draw` can take were used in past terms, a draw of 10 is expected to repeat 10 × 5 / 50 = 1 of them.
+Only drawn questions count; picked ones don't.
+
+The build draws from every question not used this term.
+If the expected repeats are over the limit, it avoids the newest past exam's questions and draws again, then also the next newest, and so on, until the expected repeats fit.
+If even avoiding every past exam leaves too few questions, the rest come from the avoided ones, oldest term first, and the build warns.
+Past terms are ordered by their dates, as in [Folders](#folders).
+
+A big bank. A section has 100 questions, last term's exam used 5 of them, and this exam draws 10.
+The expected repeats are 10 × 5 / 100 = 0.5, under the limit of 1, so nothing is avoided.
+Each of last term's 5 questions may come up, but rarely:
+
+```text
+  ✔ 0.5 expected repeats from past terms
+```
+
+A bank that runs out. A section has 30 questions, and each term's exam draws 10:
+
+| Term  | Draws               | Why                                                    |
+| ----- | ------------------- | ------------------------------------------------------ |
+| F2025 | 10 new              | There's no past term.                                  |
+| F2026 | 10 new              | F2025's questions are avoided.                         |
+| W2027 | The last 10 new     | F2026's and F2025's questions are avoided.             |
+| F2027 | F2025's 10 again    | All 30 are used, so the oldest come back, with a warning. |
 
 ## What the next build does
 

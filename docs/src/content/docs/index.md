@@ -286,10 +286,12 @@ If the bank runs out, the build says so:
     Write 2 more, or draw fewer.
 ```
 
-Questions from past terms are avoided as far as `repeats:` allows.
-By default, about 10% of an exam may repeat from past terms.
-Repeats that can't be avoided come from the oldest terms first.
-When the bank is too small for that, the build tells you:
+Questions from past terms aren't banned for a fixed number of terms.
+Instead, `repeats:` caps how many of an exam's questions are expected to repeat from past terms, 10% by default.
+The build avoids the newest past exam's questions first, then the next newest, only as far as it needs to stay under the cap.
+So the questions you used most recently are the last to come back, and once the bank is used up, the oldest come back first.
+The reference explains [how repeats are counted](/reference/#repeats-from-past-terms).
+When the bank is too small to stay under the cap, the build tells you:
 
 ```text
   ! About 1.0 of 9 questions are expected to repeat from past terms, more than the 10% you allow; the bank is small for this exam. (avoided where possible: F2026/midterm)
