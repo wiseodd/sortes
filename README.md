@@ -47,7 +47,7 @@ This will create a directory called `<course>` with `bank.typ` and `typst.toml` 
 A question looks like this:
 
 ```typst
-#import "@local/sortes:0.1.0": *
+#import "@local/sortes:1.0.0": *
 
 = Supervised Learning and Regression <regression>
 
@@ -63,7 +63,7 @@ Say, the term is `W2027` and you write an exam `midterm.typ` in it.
 It uses your own template and asks for questions by section or by ID:
 
 ```typst
-#import "@local/sortes:0.1.0": *
+#import "@local/sortes:1.0.0": *
 
 #show: sortes.with(
   bank: include "../bank.typ",

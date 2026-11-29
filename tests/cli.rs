@@ -147,7 +147,7 @@ struct Run {
 /// A bank with sections `(label, n)`: questions `<label>1`, `<label>2`, ...
 /// with four choices each, the right one at a position that varies.
 fn bank(sections: &[(&str, usize)]) -> String {
-    let mut out = String::from("#import \"@local/sortes:0.1.0\": *\n");
+    let mut out = String::from("#import \"@local/sortes:1.0.0\": *\n");
 
     for (s, n) in sections {
         out.push_str(&format!("\n= Section {s} <{s}>\n"));
@@ -174,7 +174,7 @@ const MIDTERM: &str = include_str!("midterm.typ");
 /// An exam file with these `sortes.with` settings and body.
 fn exam(settings: &str, body: &str) -> String {
     format!(
-        "#import \"@local/sortes:0.1.0\": *\n#show: sortes.with(\n  bank: include \"../bank.typ\",\n  lock: json(\"sortes.lock\"),\n  {settings}\n)\n{body}\n"
+        "#import \"@local/sortes:1.0.0\": *\n#show: sortes.with(\n  bank: include \"../bank.typ\",\n  lock: json(\"sortes.lock\"),\n  {settings}\n)\n{body}\n"
     )
 }
 
@@ -238,7 +238,7 @@ fn init_and_term_scaffold_a_course() {
     );
     assert!(out.contains("sortes term c/W2027"), "{out}");
     assert_eq!(
-        d.read("packages/local/sortes/0.1.0/lib.typ"),
+        d.read("packages/local/sortes/1.0.0/lib.typ"),
         include_str!("../typst/lib.typ")
     );
     assert_eq!(d.read("c/bank.typ"), include_str!("../templates/bank.typ"));

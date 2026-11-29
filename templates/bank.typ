@@ -1,4 +1,4 @@
-#import "@local/sortes:0.1.0": *
+#import "@local/sortes:1.0.0": *
 
 // A question is #q(<id>)[...]: the stem, then one of
 // - a "-" list of choices, the right one wrapped in #correct[...]

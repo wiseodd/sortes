@@ -6,7 +6,7 @@ use std::process::Command;
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
 
-const PKG_VERSION: &str = "0.1.0";
+const PKG_VERSION: &str = env!("CARGO_PKG_VERSION");
 const PKG_FILES: &[(&str, &str)] = &[
     ("typst.toml", include_str!("../typst/typst.toml")),
     ("lib.typ", include_str!("../typst/lib.typ")),
@@ -167,7 +167,7 @@ mod tests {
 
     const V015: &str =
         "error: assertion failed: sortes: question <logit> has no choice marked #correct[...]
-    ┌─ @local/sortes:0.1.0/lib.typ:191:4
+    ┌─ @local/sortes:1.0.0/lib.typ:191:4
     │
 191 │     assert(right.len() > 0, message: \"sortes: ...\")
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -180,7 +180,7 @@ mod tests {
 
     const V014: &str =
         "error: assertion failed: sortes: question <logit> has no choice marked #correct[...]
-    ┌─ @local/sortes:0.1.0/lib.typ:191:4
+    ┌─ @local/sortes:1.0.0/lib.typ:191:4
     │
 191 │     assert(right.len() > 0, message: \"sortes: ...\")
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

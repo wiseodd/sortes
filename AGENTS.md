@@ -25,9 +25,8 @@ and output, so treat both as stable.
     errors into short messages.
   - `testing.rs`: builders for unit tests.
 - `typst/`: the `@local/sortes` Typst package, embedded in the binary and
-  installed into the Typst package path on `init`, `term` and `build`. Bump
-  `PKG_VERSION` in `typst.rs`, `typst/typst.toml` and the imports in
-  `templates/` and `tests/midterm.typ` together.
+  installed into the Typst package path on `init`, `term` and `build`. Its
+  version is the CLI's: `make version x.y.z` sets both.
 - `templates/`: what `init` writes.
 - `tests/cli.rs`: end-to-end tests running the real binary and the real
   `typst` on temporary courses, with `TYPST_PACKAGE_PATH` in a temp directory.
@@ -40,6 +39,7 @@ and output, so treat both as stable.
 ## Commands
 
 ```bash
+make version     # print the version; `make version 1.0.0` sets it everywhere
 make check       # cargo fmt --check, clippy -D warnings, cargo test (the CI gate)
 make test        # cargo test
 make test TESTS=given_exam            # tests whose name contains given_exam

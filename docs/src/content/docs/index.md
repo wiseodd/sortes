@@ -52,7 +52,7 @@ See `bank.typ` for an example.
 The bank is one Typst file, `bank.typ`:
 
 ```typst
-#import "@local/sortes:0.1.0": *
+#import "@local/sortes:1.0.0": *
 
 = Supervised Learning and Regression <regression>
 
@@ -104,7 +104,7 @@ If a question that an exam used comes back under a new ID with exactly the same 
 If your course has a file of math macros, import it at the top of `bank.typ` as usual:
 
 ```typst
-#import "@local/sortes:0.1.0": *
+#import "@local/sortes:1.0.0": *
 #import "math_commands.typ": *
 ```
 
@@ -120,7 +120,7 @@ It uses your own template.
 sortes only prints the questions; the page, the header and the cover are yours.
 
 ```typst
-#import "@local/sortes:0.1.0": *
+#import "@local/sortes:1.0.0": *
 
 #show: sortes.with(
   bank: include "../bank.typ",
@@ -163,7 +163,7 @@ Explanation:
 To use a template you already have, apply it first, then sortes:
 
 ```typst
-#import "@local/sortes:0.1.0": *
+#import "@local/sortes:1.0.0": *
 #import "../template.typ": exam
 
 // Your own template

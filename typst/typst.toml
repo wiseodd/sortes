@@ -1,6 +1,6 @@
 [package]
 name = "sortes"
-version = "0.1.0"
+version = "1.0.0"
 entrypoint = "lib.typ"
 authors = ["Agustinus Kristiadi <@wiseodd>"]
 license = "MIT"

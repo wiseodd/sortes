@@ -18,7 +18,7 @@ Creates the course directory `<course>` with two files:
 
 Files that already exist are left alone.
 
-It also installs the sortes Typst package as `@local/sortes:0.1.0` into Typst's package directory, or into `$TYPST_PACKAGE_PATH` if you set it.
+It also installs the sortes Typst package as `@local/sortes:1.0.0` into Typst's package directory, or into `$TYPST_PACKAGE_PATH` if you set it.
 Every sortes command checks the installed package and updates it to match the binary.
 
 ### `sortes term`
