@@ -470,6 +470,10 @@ fn deleted_question_is_replaced_in_its_slot() {
         .filter(|id| !ids(&before, "quiz").contains(id))
         .collect();
     assert_eq!(new.len(), 1);
+    assert!(
+        out.contains(&format!("✔ Replaced <{gone}> with <{}>", new[0])),
+        "{out}"
+    );
     assert_eq!(after["exams"]["quiz"]["points"][&new[0]], 2.5);
 
     for v in ["A", "B", "C"] {
@@ -643,7 +647,7 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
     let out = d.ok(&["build", "c/W2026/quiz.typ"]);
     assert!(
         out.contains(
-            "✔ 0.0 expected repeats from the last 2 terms (avoided where possible: W2025/quiz)"
+            "✔ 0 expected repeats from the last 2 terms (avoided where possible: W2025/quiz)"
         ),
         "{out}"
     );
@@ -660,7 +664,7 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
 
     let out = d.ok(&["build", "c/W2027/quiz.typ"]);
     assert!(
-        out.contains("About 2.0 of 4 questions are expected to repeat from the last 2 terms, more than the 0% you allow. Write more questions, or remember fewer terms with memory:."),
+        out.contains("About 2 drawn questions are expected to repeat from the last 2 terms, more than the 0 that 0% of 4 questions allows. Write more questions, or set memory: 1 to count fewer past terms."),
         "{out}"
     );
 
@@ -728,7 +732,7 @@ fn terms_beyond_memory_are_forgotten() {
     let out = d.ok(&["build", "c/W2027/quiz.typ"]);
     assert!(
         out.contains(
-            "✔ 0.0 expected repeats from the last term (avoided where possible: W2026/quiz)"
+            "✔ 0 expected repeats from the last term (avoided where possible: W2026/quiz)"
         ),
         "{out}"
     );
@@ -742,7 +746,7 @@ fn terms_beyond_memory_are_forgotten() {
     d.write("c/W2027/quiz.typ", &quiz("2999-02-01", "none"));
     let out = d.ok(&["build", "c/W2027/quiz.typ", "--redraw"]);
     assert!(
-        out.contains("! About 2.0 of 2 questions are expected to repeat from past terms, more than the 0% you allow. Write more questions, or remember fewer terms with memory:."),
+        out.contains("! About 2 drawn questions are expected to repeat from past terms, more than the 0 that 0% of 2 questions allows. Write more questions, or set memory: 1 to count fewer past terms."),
         "{out}"
     );
 
@@ -754,6 +758,31 @@ fn terms_beyond_memory_are_forgotten() {
         ),
         "{out}"
     );
+}
+
+#[test]
+fn prints_shell_completions() {
+    for (shell, mark) in [
+        ("bash", "complete -F"),
+        ("zsh", "#compdef sortes"),
+        ("fish", "complete -c sortes"),
+    ] {
+        let out = Command::new(env!("CARGO_BIN_EXE_sortes"))
+            .args(["completions", shell])
+            .output()
+            .unwrap();
+        let script = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "{shell}");
+        assert!(script.contains(mark), "{shell}: {script}");
+        assert!(script.contains("build"), "{shell}: {script}");
+    }
+
+    // Instructors don't need it, so the help doesn't list it.
+    let help = Command::new(env!("CARGO_BIN_EXE_sortes"))
+        .arg("--help")
+        .output()
+        .unwrap();
+    assert!(!String::from_utf8_lossy(&help.stdout).contains("completions"));
 }
 
 #[test]

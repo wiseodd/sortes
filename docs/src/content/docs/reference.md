@@ -59,6 +59,16 @@ sortes needs `typst` on your `PATH`.
 Set `SORTES_TYPST` to use another binary.
 Output is colored in a terminal, unless you set `NO_COLOR`.
 
+### `sortes completions`
+
+```bash
+sortes completions <shell>
+```
+
+Prints the completion script for `bash`, `zsh` or `fish`.
+Load it the way your shell expects, e.g. for bash, add `source <(sortes completions bash)` to `~/.bashrc`.
+It isn't listed in `sortes --help`.
+
 ## Bank
 
 ### `q`
@@ -339,22 +349,22 @@ With `memory: none`, F2027 gets the same questions, but with a warning, and so d
 
 Before the exam's date, you can keep editing the bank and the exam:
 
-| Edit                                    | Next build                                                                                                                |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Fix a stem                              | Renders the fix.                                                                                                          |
-| Fix a choice's text                     | Renders the fix and keeps the printed choice order. A choice rewritten in entirely new words counts as removed and added. |
-| Move `#correct`, add or remove a choice | Keeps the printed order as far as it can. A removed choice closes its gap, and a new one goes last. Reports the new key.  |
-| Change a question's `points:`           | Splits the exam's points again and reports the changed points.                                                            |
-| Delete a drawn question                 | Draws a replacement from the same section, in the same place, with the same answer letter where it fits.                  |
-| Delete a picked question                | Stops: there's no such question in the bank.                                                                              |
-| Change a question's ID                  | A new ID is a new question. If the old one was used and the text is the same, the build stops.                            |
-| Add questions to the bank               | Nothing: existing draws stay.                                                                                             |
-| Change `n` or `min` of a `#draw`        | Keeps the questions that still fit and draws the difference.                                                              |
-| Rename a section's label                | Keeps the draw, if all its questions are in the renamed section.                                                          |
-| Add a `#draw`                           | Draws it, and the other draws stay.                                                                                       |
-| Change `versions`                       | Keeps the existing versions and adds or drops versions at the end.                                                        |
-| Rename the exam file                    | A new exam with a new draw. The old entry stays in the lock, and its questions stay used.                                 |
-| `--redraw`                              | Draws everything again.                                                                                                   |
+| Edit                                    | Next build                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fix a stem                              | Renders the fix.                                                                                                                                       |
+| Fix a choice's text                     | Renders the fix and keeps the printed choice order. A choice rewritten in entirely new words counts as removed and added.                              |
+| Move `#correct`, add or remove a choice | Keeps the printed order as far as it can. A removed choice closes its gap, and a new one goes last. Reports the new key.                               |
+| Change a question's `points:`           | Splits the exam's points again and reports the changed points.                                                                                         |
+| Delete a drawn question                 | Draws a replacement from the same section, in the same place, with the same answer letter where it fits. The build says which question replaced which. |
+| Delete a picked question                | Stops: there's no such question in the bank.                                                                                                           |
+| Change a question's ID                  | A new ID is a new question. If the old one was used and the text is the same, the build stops.                                                         |
+| Add questions to the bank               | Nothing: existing draws stay.                                                                                                                          |
+| Change `n` or `min` of a `#draw`        | Keeps the questions that still fit and draws the difference.                                                                                           |
+| Rename a section's label                | Keeps the draw, if all its questions are in the renamed section.                                                                                       |
+| Add a `#draw`                           | Draws it, and the other draws stay.                                                                                                                    |
+| Change `versions`                       | Keeps the existing versions and adds or drops versions at the end.                                                                                     |
+| Rename the exam file                    | A new exam with a new draw. The old entry stays in the lock, and its questions stay used.                                                              |
+| `--redraw`                              | Draws everything again.                                                                                                                                |
 
 Reports go by question number, per version.
 When a new question moves the others down, the later numbers show as changed too.

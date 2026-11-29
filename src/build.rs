@@ -300,7 +300,12 @@ fn draw_exam(
 
     entry.key = entry.letters();
 
-    report_draw(f, exam, &entry, &outcome, seed)?;
+    let past_terms = past
+        .iter()
+        .filter_map(|p| p.label.split_once('/').map(|(term, _)| term))
+        .collect::<HashSet<_>>()
+        .len();
+    report_draw(f, exam, &entry, old, &outcome, past_terms, seed)?;
     report_edits(&edits);
 
     if let Some(old) = old {
@@ -326,8 +331,17 @@ fn draw_exam(
     Ok(entry)
 }
 
-/// The summary line, what was drawn, and the expected repeats from past terms.
-fn report_draw(f: &Files, exam: &Exam, entry: &Entry, outcome: &Outcome, seed: u64) -> Result<()> {
+/// The summary line, what was drawn and what it replaced, and the expected
+/// repeats from the `past_terms` past terms that count.
+fn report_draw(
+    f: &Files,
+    exam: &Exam,
+    entry: &Entry,
+    old: Option<&Entry>,
+    outcome: &Outcome,
+    past_terms: usize,
+    seed: u64,
+) -> Result<()> {
     let n = entry.ids().count();
     let total: f64 = entry.points.values().sum();
     let title = exam.title.clone().unwrap_or_else(|| f.stem.clone());
@@ -368,6 +382,24 @@ fn report_draw(f: &Files, exam: &Exam, entry: &Entry, outcome: &Outcome, seed: u
         ui::dim(&format!("(seed {seed})"))
     ));
 
+    if let Some(old) = old {
+        let ids = |e: &Entry, other: &Entry| -> Vec<String> {
+            let others: HashSet<&String> = other.ids().collect();
+            e.ids()
+                .filter(|id| !others.contains(id))
+                .map(|id| format!("<{id}>"))
+                .collect()
+        };
+        let (gone, added) = (ids(old, entry), ids(entry, old));
+        if !gone.is_empty() && !added.is_empty() {
+            ui::ok(&format!(
+                "Replaced {} with {}",
+                gone.join(", "),
+                added.join(", ")
+            ));
+        }
+    }
+
     let Some(expected) = outcome.expected else {
         return Ok(());
     };
@@ -391,13 +423,23 @@ fn report_draw(f: &Files, exam: &Exam, entry: &Entry, outcome: &Outcome, seed: u
     };
 
     if outcome.over {
+        let (about, cap) = expected_and_cap(expected, exam.repeats * n as f64);
+        let drawn = if about == "1" {
+            "drawn question is"
+        } else {
+            "drawn questions are"
+        };
         ui::note(&format!(
-            "About {expected:.1} of {n} questions are expected to repeat from {terms}, more than the {}% you allow. Write more questions, or remember fewer terms with memory:.{avoided}",
-            fmt_points(exam.repeats * 100.0)
+            "About {about} {drawn} expected to repeat from {terms}, more than the {cap} that {}% of {n} {} allows. Write more questions, or set memory: {} to count fewer past terms.{avoided}",
+            fmt_points(exam.repeats * 100.0),
+            plural(n, "question"),
+            past_terms.saturating_sub(1)
         ));
     } else {
+        // One decimal, without a trailing ".0".
         ui::ok(&format!(
-            "{expected:.1} expected repeats from {terms}{avoided}"
+            "{} expected repeats from {terms}{avoided}",
+            fmt_points((expected * 10.0).round() / 10.0)
         ));
     }
 
@@ -444,12 +486,28 @@ fn recorded_key(e: &Entry) -> Key {
     }
 }
 
+/// The expected repeats and their cap as text, with as many decimals (one to
+/// three) as it takes for them not to read the same.
+fn expected_and_cap(expected: f64, cap: f64) -> (String, String) {
+    let at = |x: f64, digits: i32| {
+        let scale = 10f64.powi(digits);
+        fmt_points((x * scale).round() / scale)
+    };
+
+    let mut digits = 1;
+    while digits < 3 && at(expected, digits) == at(cap, digits) {
+        digits += 1;
+    }
+    (at(expected, digits), at(cap, digits))
+}
+
 /// Which question numbers' answers changed, one message per version.
 fn key_changes(stem: &str, versions: usize, old: &Key, new: &Key, pdfs: &Path) -> Vec<String> {
     let mut out = Vec::new();
+    // A question without a letter (one line or a box) shows as "–".
     let show = |s: &String| {
         if s.is_empty() {
-            "written".to_string()
+            "–".to_string()
         } else {
             s.clone()
         }
@@ -689,7 +747,7 @@ mod tests {
         let new = key(&[("A", &["A", "C", "C", "B", "D"]), ("B", &["A", "B"])]);
         assert_eq!(
             key_changes("midterm", 2, &old, &new, pdfs),
-            ["Answer key changed in version A: 2 B→C, 4 written→B"]
+            ["Answer key changed in version A: 2 B→C, 4 –→B"]
         );
 
         let new = key(&[("A", &["A", "B", "C", "", "D", "A", "B"]), ("B", &["A"])]);
@@ -714,6 +772,20 @@ mod tests {
         );
 
         assert!(key_changes("midterm", 2, &old, &old, pdfs).is_empty());
+    }
+
+    #[test]
+    fn expected_repeats_and_cap_never_read_the_same() {
+        // One decimal when that tells them apart.
+        assert_eq!(expected_and_cap(2.0, 0.4), ("2".into(), "0.4".into()));
+        assert_eq!(expected_and_cap(0.5, 0.0), ("0.5".into(), "0".into()));
+        // More decimals when one decimal would make them look equal.
+        assert_eq!(
+            expected_and_cap(3.0 / 7.0, 0.4),
+            ("0.43".into(), "0.4".into())
+        );
+        assert_eq!(expected_and_cap(1.0, 0.99), ("1".into(), "0.99".into()));
+        assert_eq!(expected_and_cap(1.0, 0.999), ("1".into(), "0.999".into()));
     }
 
     #[test]
