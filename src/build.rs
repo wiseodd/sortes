@@ -29,7 +29,7 @@ pub fn run(exam_path: &Path, redraw: bool, seed: Option<u64>) -> Result<()> {
 
     // Once a newer term has given an exam, this term is a record: nothing in it changes.
     if let Some(newer) = started(&lock).and_then(|ours| newer_term(&ours, &siblings)) {
-        return past_term(&files, recorded.is_some(), &newer);
+        return past_term(&files, recorded.is_some(), &newer, redraw);
     }
 
     if seed.is_some() && !redraw && recorded.is_some() {
@@ -46,7 +46,7 @@ pub fn run(exam_path: &Path, redraw: bool, seed: Option<u64>) -> Result<()> {
         .or_else(|| exam.date.clone())
         .unwrap_or_else(lock::today);
     if let Some(newer) = newer_term(&ours, &siblings) {
-        return past_term(&files, false, &newer);
+        return past_term(&files, false, &newer, redraw);
     }
 
     // A given exam is a record of what students wrote on: nothing in it changes.
@@ -203,8 +203,9 @@ fn render(f: &Files, exam: &Exam, modes: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// An exam in a past term: it stays as recorded, and the term gets no new ones.
-fn past_term(f: &Files, recorded: bool, newer: &str) -> Result<()> {
+/// An exam in a past term: it stays as recorded, can't be drawn again, and the
+/// term gets no new ones.
+fn past_term(f: &Files, recorded: bool, newer: &str, redraw: bool) -> Result<()> {
     if !recorded {
         let term = std::path::absolute(&f.dir)?
             .file_name()
@@ -213,6 +214,13 @@ fn past_term(f: &Files, recorded: bool, newer: &str) -> Result<()> {
             .to_string();
 
         bail!("{term} is a past term ({newer} is newer), so it can't get new exams.\nMake new exams in {newer}.");
+    }
+
+    if redraw {
+        bail!(
+            "{} is from a past term ({newer} is newer), so it can't be drawn again.",
+            f.stem
+        );
     }
 
     ui::ok(&format!(

@@ -692,8 +692,11 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
     let out = d.ok(&["build", "c/W2026/quiz.typ"]);
     assert!(out.contains(frozen), "{out}");
 
-    let out = d.ok(&["build", "c/W2026/quiz.typ", "--redraw"]);
-    assert!(out.contains(frozen), "{out}");
+    let out = d.fail(&["build", "c/W2026/quiz.typ", "--redraw"]);
+    assert!(
+        out.contains("✘ quiz is from a past term (W2027 is newer), so it can't be drawn again."),
+        "{out}"
+    );
 
     assert_eq!(d.read("c/W2026/sortes.lock"), lock);
 }
