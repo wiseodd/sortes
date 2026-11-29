@@ -1,0 +1,61 @@
+name: ci
+on:
+  # PRs run through `pull_request`; `push` covers main only, so a PR commit runs once.
+  push:
+    branches: [main]
+  pull_request:
+# A new commit on a PR cancels the PR's older runs. Runs on main all finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+jobs:
+  # fmt and clippy once, on Linux: the code has no platform-specific paths worth linting twice.
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+  # The tests compile real exams, so each job needs a real `typst`. SORTES_REQUIRE_TYPST makes a
+  # missing binary fail the job instead of skipping the tests. Every supported platform gets the
+  # newest Typst; Linux amd64 also runs the oldest supported minor for the fallback paths.
+  test:
+    name: test (${{ matrix.os }}, typst ${{ matrix.typst }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, typst: "0.15.x" } # Linux amd64
+          - { os: ubuntu-24.04-arm, typst: "0.15.x" } # Linux arm64
+          - { os: macos-latest, typst: "0.15.x" } # macOS arm64
+          - { os: ubuntu-24.04, typst: "0.14.x" } # older Typst
+    env:
+      SORTES_REQUIRE_TYPST: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # The Typst version doesn't change the build, so both amd64 jobs share one cache.
+          shared-key: test
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: ${{ matrix.typst }}
+      - run: typst --version
+      - run: make test
+  # Build only. The docs site must not go online yet, so nothing here deploys.
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: make docs

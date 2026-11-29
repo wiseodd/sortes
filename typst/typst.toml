@@ -1,0 +1,5 @@
+[package]
+name = "sortes"
+version = "0.1.0"
+entrypoint = "lib.typ"
+description = "Question banks and sampled exams with balanced versions."
