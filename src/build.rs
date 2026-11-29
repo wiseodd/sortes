@@ -27,9 +27,9 @@ pub fn run(exam_path: &Path, redraw: bool, seed: Option<u64>) -> Result<()> {
     let siblings = sibling_locks(&files.dir)?;
     let mut recorded = lock.exams.get(&files.stem).cloned();
 
-    // Once a newer term has given an exam, this term is a record: nothing in it changes.
-    if let Some(newer) = started(&lock).and_then(|ours| newer_term(&ours, &siblings)) {
-        return past_term(&files, recorded.is_some(), &newer, redraw);
+    // Once an exam of a later term is past its date, this term is frozen: nothing in it changes.
+    if let Some(later) = started(&lock).and_then(|ours| newer_term(&ours, &siblings)) {
+        return frozen_term(&files, recorded.is_some(), &later, redraw);
     }
 
     if seed.is_some() && !redraw && recorded.is_some() {
@@ -41,12 +41,12 @@ pub fn run(exam_path: &Path, redraw: bool, seed: Option<u64>) -> Result<()> {
         postpone(entry, &exam, &files.stem);
     }
 
-    // A term without exams yet starts with this one.
+    // A term without exams yet starts on this exam's date, or today if it has none.
     let ours = started(&lock)
         .or_else(|| exam.date.clone())
         .unwrap_or_else(lock::today);
-    if let Some(newer) = newer_term(&ours, &siblings) {
-        return past_term(&files, false, &newer, redraw);
+    if let Some(later) = newer_term(&ours, &siblings) {
+        return frozen_term(&files, false, &later, redraw);
     }
 
     // A given exam is a record of what students wrote on: nothing in it changes.
@@ -203,28 +203,32 @@ fn render(f: &Files, exam: &Exam, modes: &[&str]) -> Result<()> {
     Ok(())
 }
 
-/// An exam in a past term: it stays as recorded, can't be drawn again, and the
-/// term gets no new ones.
-fn past_term(f: &Files, recorded: bool, newer: &str, redraw: bool) -> Result<()> {
+/// An exam in a frozen term: it stays as recorded, can't be drawn again, and
+/// the term gets no new exams. `later` is the later term and the date of its
+/// exam that froze this one.
+fn frozen_term(f: &Files, recorded: bool, later: &(String, String), redraw: bool) -> Result<()> {
+    let (term, date) = later;
+    let why = format!("{term} had an exam on {date}");
+
     if !recorded {
-        let term = std::path::absolute(&f.dir)?
+        let ours = std::path::absolute(&f.dir)?
             .file_name()
             .unwrap_or_default()
             .to_string_lossy()
             .to_string();
 
-        bail!("{term} is a past term ({newer} is newer), so it can't get new exams.\nMake new exams in {newer}.");
+        bail!("{ours} is frozen ({why}), so it can't get new exams.\nMake new exams in {term}.");
     }
 
     if redraw {
         bail!(
-            "{} is from a past term ({newer} is newer), so it can't be drawn again.",
+            "{} is in a frozen term ({why}), so it can't be drawn again.",
             f.stem
         );
     }
 
     ui::ok(&format!(
-        "{} is from a past term ({newer} is newer), so it stays as recorded. Its PDFs are in {}.",
+        "{} is in a frozen term ({why}), so it stays as recorded. Its PDFs are in {}.",
         f.stem,
         show(&f.pdfs)
     ));
@@ -561,20 +565,26 @@ fn sibling_locks(dir: &Path) -> Result<Vec<(String, Lock)>> {
     Ok(out)
 }
 
-/// When a term started: the date of its first exam.
+/// When a term starts: the earliest date of its exams, where an exam without
+/// `date:` counts the day it was first drawn.
 fn started(lock: &Lock) -> Option<String> {
     lock.exams.values().filter_map(|e| e.when().cloned()).min()
 }
 
-/// A sibling term that started after `ours` and has given an exam, if any.
-/// Drafting next term's exams early doesn't make this term past.
-fn newer_term(ours: &str, siblings: &[(String, Lock)]) -> Option<String> {
-    siblings
-        .iter()
-        .find(|(_, l)| {
-            started(l).is_some_and(|d| d.as_str() > ours) && l.exams.values().any(Entry::given)
-        })
-        .map(|(name, _)| name.clone())
+/// The first sibling term that starts after `ours` and has an exam past its
+/// date, with that exam's date: it freezes the term that started on `ours`.
+/// A later term whose exams are all still to come freezes nothing.
+fn newer_term(ours: &str, siblings: &[(String, Lock)]) -> Option<(String, String)> {
+    siblings.iter().find_map(|(name, l)| {
+        let later = started(l).is_some_and(|d| d.as_str() > ours);
+        let past = l
+            .exams
+            .values()
+            .filter(|e| e.given())
+            .filter_map(|e| e.date.clone())
+            .min()?;
+        later.then(|| (name.clone(), past))
+    })
 }
 
 /// Question IDs used by the other exams in this directory's lock, mapped to the
@@ -591,8 +601,9 @@ fn used_this_term(lock: &Lock, own: &str) -> HashMap<String, String> {
     used
 }
 
-/// Exams in the `memory` most recent terms older than this one, which started
-/// on `ours` (all of them for none), newest first.
+/// The exams of the past terms of the term that started on `ours`, i.e. the
+/// terms that start before it, newest first. Only the `memory` most recent
+/// past terms count, or all of them if `memory` is none.
 fn past_exams(siblings: &[(String, Lock)], memory: Option<usize>, ours: &str) -> Vec<Past> {
     // The remembered terms: the most recent first.
     let mut terms: Vec<&(String, Lock)> = siblings
@@ -810,7 +821,7 @@ mod tests {
         w27.exams
             .insert("midterm".into(), dated(None, "2027-01-05", &["a3"]));
 
-        // A newer term makes W2026 past only once it has given an exam.
+        // A newer term freezes W2026 only once one of its exams is past its date.
         let w26_start = started(&w26).unwrap();
         assert_eq!(w26_start, "2026-02-20");
         let siblings = vec![("W2027".to_string(), w27.clone())];
@@ -822,7 +833,10 @@ mod tests {
             dated(Some("2026-06-01"), "2026-05-01", &["a4"]),
         );
         let siblings = vec![("W2027".to_string(), w27_given)];
-        assert_eq!(newer_term(&w26_start, &siblings), Some("W2027".into()));
+        assert_eq!(
+            newer_term(&w26_start, &siblings),
+            Some(("W2027".into(), "2026-06-01".into()))
+        );
 
         let older = [("W2026".to_string(), w26.clone())];
         assert_eq!(newer_term("2027-02-01", &older), None);

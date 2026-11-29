@@ -674,7 +674,7 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
         "{w27:?} should repeat {w25:?}"
     );
 
-    // W2027 has given an exam, so W2026 is a past term now: its exam stays as
+    // W2027's quiz is past its date, so W2026 is frozen now: its exam stays as
     // recorded, whatever the bank says, and can't be drawn again.
     let lock = d.read("c/W2026/sortes.lock");
     d.edit(
@@ -688,13 +688,16 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
         "- #correct[s1 third option]",
     );
 
-    let frozen = "✔ quiz is from a past term (W2027 is newer), so it stays as recorded.";
+    let frozen =
+        "✔ quiz is in a frozen term (W2027 had an exam on 2026-03-01), so it stays as recorded.";
     let out = d.ok(&["build", "c/W2026/quiz.typ"]);
     assert!(out.contains(frozen), "{out}");
 
     let out = d.fail(&["build", "c/W2026/quiz.typ", "--redraw"]);
     assert!(
-        out.contains("✘ quiz is from a past term (W2027 is newer), so it can't be drawn again."),
+        out.contains(
+            "✘ quiz is in a frozen term (W2027 had an exam on 2026-03-01), so it can't be drawn again."
+        ),
         "{out}"
     );
 
@@ -974,7 +977,7 @@ fn past_term_is_frozen_whatever_the_exam_file_says() {
     let lock = d.read("c/W2026/sortes.lock");
     std::fs::remove_dir_all(d.path("c/W2026/PDFs")).unwrap();
     let frozen = |stem: &str| {
-        format!("✔ {stem} is from a past term (W2027 is newer), so it stays as recorded. Its PDFs are in c/W2026/PDFs.")
+        format!("✔ {stem} is in a frozen term (W2027 had an exam on 2021-01-01), so it stays as recorded. Its PDFs are in c/W2026/PDFs.")
     };
 
     // A fix to the key: no regrade, nothing rendered.
@@ -1028,7 +1031,7 @@ fn drafting_the_next_term_keeps_this_one_open() {
     course(&d, &bank(&[("s", 8)]), "W2027");
     d.ok(&["term", "c/F2027"]);
 
-    // Next term's midterm is drafted before this term's midterm is given.
+    // Next term's midterm is drafted and built before this term's midterm date.
     d.write(
         "c/W2027/midterm.typ",
         &exam("date: \"2999-02-26\"", "#draw(<s>, 2)"),
@@ -1085,7 +1088,7 @@ fn past_term_gets_no_new_exams() {
     let out = d.fail(&["build", "c/W2026/retake.typ"]);
     assert!(
         out.contains(
-            "✘ W2026 is a past term (W2027 is newer), so it can't get new exams.\n    Make new exams in W2027."
+            "✘ W2026 is frozen (W2027 had an exam on 2021-01-01), so it can't get new exams.\n    Make new exams in W2027."
         ),
         "{out}"
     );
