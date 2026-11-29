@@ -83,7 +83,8 @@ make docs-serve  # live preview at localhost:4321
 
 ## Git
 
-- Never commit to `main`. Work on a branch off `main` and open one plain PR
-  into `main`, one commit per logical change. Use plain conventional commit
-  messages.
+- Until v0.1 is released, commit straight to `main` and push, one commit per
+  logical change. From v0.1 on, never commit to `main`: work on a branch off
+  `main` and open one plain PR into `main`, one commit per logical change.
+- Use plain conventional commit messages.
 - No design notes or plans in the repo.
