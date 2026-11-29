@@ -17,7 +17,7 @@ pub fn bold(s: &str) -> String {
 }
 
 pub fn ok(s: &str) {
-    eprintln!("  {} {s}", paint("1;32", "✓"));
+    eprintln!("  {} {s}", paint("1;32", "✔"));
 }
 
 pub fn note(s: &str) {
@@ -27,7 +27,7 @@ pub fn note(s: &str) {
 pub fn error(s: &str) {
     let mut lines = s.lines();
     if let Some(first) = lines.next() {
-        eprintln!("  {} {first}", paint("1;31", "✗"));
+        eprintln!("  {} {first}", paint("1;31", "✘"));
     }
     for line in lines {
         eprintln!("    {line}");

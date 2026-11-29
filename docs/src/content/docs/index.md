@@ -36,7 +36,7 @@ The build prints:
 
 ```text
   Midterm · 9 questions · 2 versions · 20 points
-  ✓ Drew <regression>, <classification> (seed 485337375)
+  ✔ Drew <regression>, <classification> (seed 485337375)
     F2026/sortes.lock
     F2026/PDFs/midterm-A.pdf, midterm-B.pdf
     F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
@@ -123,7 +123,7 @@ A new ID is a new question.
 If a question that an exam used comes back under a new ID with exactly the same text, the build stops:
 
 ```text
-  ✗ <robust-loss> is <outlier-fix> under a new ID. IDs are permanent, because exams and past terms know questions by them.
+  ✘ <robust-loss> is <outlier-fix> under a new ID. IDs are permanent, because exams and past terms know questions by them.
     Change it back to <outlier-fix>.
 ```
 
@@ -239,7 +239,7 @@ Building again keeps everything:
 
 ```text
   Midterm · 9 questions · 2 versions · 20 points
-  ✓ Kept the draw in sortes.lock
+  ✔ Kept the draw in sortes.lock
     F2026/sortes.lock
     F2026/PDFs/midterm-A.pdf, midterm-B.pdf
     F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf
@@ -282,7 +282,7 @@ Within a term, exams never draw the same question.
 If the bank runs out, the build says so:
 
 ```text
-  ✗ <regression> has 1 unused question (5 are in midterm); #draw(<regression>, 3) asks for 3.
+  ✘ <regression> has 1 unused question (5 are in midterm); #draw(<regression>, 3) asks for 3.
     Write 2 more, or draw fewer.
 ```
 
@@ -301,13 +301,13 @@ So finish regrades, see [below](#after-the-exam), before you start the next term
 Building an exam of a past term again only prints:
 
 ```text
-  ✓ quiz is from a past term (W2027 is newer), so it stays as recorded. Its PDFs are in F2026/PDFs.
+  ✔ quiz is from a past term (W2027 is newer), so it stays as recorded. Its PDFs are in F2026/PDFs.
 ```
 
 A past term can't get new exams either:
 
 ```text
-  ✗ F2026 is a past term (W2027 is newer), so it can't get new exams.
+  ✘ F2026 is a past term (W2027 is newer), so it can't get new exams.
     Make new exams in W2027.
 ```
 
@@ -319,7 +319,7 @@ You can still fix the bank: a wrong key, a typo, an ambiguous choice.
 The build then updates the key for the paper the students hold and re-renders only the solution PDFs:
 
 ```text
-  ✓ midterm was given on 2026-11-20; its questions stay as printed
+  ✔ midterm was given on 2026-11-20; its questions stay as printed
   ! Answer key changed in version A: 5 C→B
   ! Answer key changed in version B: 8 B→A
     F2026/PDFs/midterm-A-sol.pdf, midterm-B-sol.pdf

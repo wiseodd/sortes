@@ -230,7 +230,7 @@ fn init_and_term_scaffold_a_course() {
         "{out}"
     );
     assert!(
-        out.contains("✓ bank.typ") && out.contains("✓ typst.toml"),
+        out.contains("✔ bank.typ") && out.contains("✔ typst.toml"),
         "{out}"
     );
     assert!(out.contains("sortes term c/W2027"), "{out}");
@@ -248,7 +248,7 @@ fn init_and_term_scaffold_a_course() {
 
     let out = d.ok(&["term", "c/W2027"]);
     assert!(
-        out.contains("✓ midterm.typ") && out.contains("✓ sortes.lock"),
+        out.contains("✔ midterm.typ") && out.contains("✔ sortes.lock"),
         "{out}"
     );
     assert!(out.contains("sortes build c/W2027/midterm.typ"), "{out}");
@@ -273,7 +273,7 @@ fn init_and_term_scaffold_a_course() {
 fn build_errors_without_typst_or_exam() {
     let d = Dir::new();
     let out = d.fail(&["build", "nope.typ"]);
-    assert!(out.contains("✗ there's no file nope.typ"), "{out}");
+    assert!(out.contains("✘ there's no file nope.typ"), "{out}");
 
     d.ok(&["init", "c"]);
     d.ok(&["term", "c/W2027"]);
@@ -306,7 +306,7 @@ fn builds_the_example_and_rebuilds_without_changes() {
         "{out}"
     );
     assert!(
-        out.contains("✓ Drew <regression>, <classification> (seed "),
+        out.contains("✔ Drew <regression>, <classification> (seed "),
         "{out}"
     );
 
@@ -332,7 +332,7 @@ fn builds_the_example_and_rebuilds_without_changes() {
     let r = d.run_in("c/W2027", &["build", "midterm.typ"]);
     assert!(r.ok, "{}", r.err);
     assert!(
-        r.err.contains("✓ Kept the draw in sortes.lock"),
+        r.err.contains("✔ Kept the draw in sortes.lock"),
         "{}",
         r.err
     );
@@ -461,7 +461,7 @@ fn deleted_question_is_replaced_in_its_slot() {
     d.remove_question(&gone);
 
     let out = d.ok(&["build", "c/T/quiz.typ"]);
-    assert!(out.contains("✓ Drew <s> (1 new)"), "{out}");
+    assert!(out.contains("✔ Drew <s> (1 new)"), "{out}");
     assert!(!out.contains("Points changed"), "{out}");
 
     let after = d.lock("c/T/sortes.lock");
@@ -659,7 +659,7 @@ fn resized_draw_keeps_its_questions() {
 
     d.edit("c/T/quiz.typ", "#draw(<s>, 3)", "#draw(<s>, 5)");
     let out = d.ok(&["build", "c/T/quiz.typ"]);
-    assert!(out.contains("✓ Drew <s> (2 new)"), "{out}");
+    assert!(out.contains("✔ Drew <s> (2 new)"), "{out}");
 
     let after = ids(&d.lock("c/T/sortes.lock"), "quiz");
     assert_eq!(after.len(), 5);
@@ -704,7 +704,7 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
     d.ok(&["build", "c/W2025/quiz.typ"]);
     let out = d.ok(&["build", "c/W2026/quiz.typ"]);
     assert!(
-        out.contains("✓ 0.0 expected repeats from past terms (avoided where possible: W2025/quiz)"),
+        out.contains("✔ 0.0 expected repeats from past terms (avoided where possible: W2025/quiz)"),
         "{out}"
     );
 
@@ -748,7 +748,7 @@ fn past_terms_are_avoided_oldest_first_and_frozen() {
         "- #correct[s1 third option]",
     );
 
-    let frozen = "✓ quiz is from a past term (W2027 is newer), so it stays as recorded.";
+    let frozen = "✔ quiz is from a past term (W2027 is newer), so it stays as recorded.";
     let out = d.ok(&["build", "c/W2026/quiz.typ"]);
     assert!(out.contains(frozen), "{out}");
 
@@ -775,7 +775,7 @@ fn renamed_id_is_stopped() {
 
     let out = d.fail(&["build", "c/T/quiz.typ"]);
     assert!(
-        out.contains("✗ <s1-renamed> is <s1> under a new ID. IDs are permanent, because exams and past terms know questions by them.\n    Change it back to <s1>."),
+        out.contains("✘ <s1-renamed> is <s1> under a new ID. IDs are permanent, because exams and past terms know questions by them.\n    Change it back to <s1>."),
         "{out}"
     );
 }
@@ -795,7 +795,7 @@ fn bank_mistakes_name_the_question_and_place() {
     let out = d.fail(&["build", "c/T/quiz.typ"]);
     let line = line_of(&good, "#q(<s2>)");
     assert!(
-        out.contains("✗ question <s2> has no choice marked #correct[...]"),
+        out.contains("✘ question <s2> has no choice marked #correct[...]"),
         "{out}"
     );
     assert!(out.contains(&format!("bank.typ:{line}:")), "{out}");
@@ -811,7 +811,7 @@ fn bank_mistakes_name_the_question_and_place() {
     let out = d.fail(&["build", "c/T/quiz.typ"]);
     let line = line_of(&good, "#q(<s3>)");
     assert!(
-        out.contains("✗ question <s3> has 6 choices; Gradescope bubble sheets fit 2 to 5"),
+        out.contains("✘ question <s3> has 6 choices; Gradescope bubble sheets fit 2 to 5"),
         "{out}"
     );
     assert!(out.contains(&format!("bank.typ:{line}:")), "{out}");
@@ -820,7 +820,7 @@ fn bank_mistakes_name_the_question_and_place() {
     d.write("c/T/quiz.typ", &exam("", "#draw(<s>, 5)"));
     let out = d.fail(&["build", "c/T/quiz.typ"]);
     assert!(
-        out.contains("✗ <s> has 4 unused questions; #draw(<s>, 5) asks for 5.\n    Write 1 more, or draw fewer."),
+        out.contains("✘ <s> has 4 unused questions; #draw(<s>, 5) asks for 5.\n    Write 1 more, or draw fewer."),
         "{out}"
     );
 }
@@ -879,7 +879,7 @@ fn a_question_is_one_form() {
         let out = d.fail(&["build", "c/T/quiz.typ"]);
         assert!(
             out.contains(&format!(
-                "✗ question <s2> has {what}; give it one of: choices, a #blank, or an #answer"
+                "✘ question <s2> has {what}; give it one of: choices, a #blank, or an #answer"
             )),
             "{out}"
         );
@@ -896,7 +896,7 @@ fn a_question_is_one_form() {
     let out = d.fail(&["build", "c/T/quiz.typ"]);
     assert!(
         out.contains(
-            "✗ question <both> has a #blank and an #answer; give it one of: choices, a #blank, or an #answer"
+            "✘ question <both> has a #blank and an #answer; give it one of: choices, a #blank, or an #answer"
         ),
         "{out}"
     );
@@ -923,7 +923,7 @@ fn given_exam_requests_cannot_change() {
         d.write("c/T/quiz.typ", &exam("date: \"2020-01-01\"", body));
         let out = d.fail(&["build", "c/T/quiz.typ"]);
         assert!(
-            out.contains("✗ quiz was given on 2020-01-01; its #draw/#pick lines can't change.\n    Undo the change, or copy quiz.typ to a new name for a new exam."),
+            out.contains("✘ quiz was given on 2020-01-01; its #draw/#pick lines can't change.\n    Undo the change, or copy quiz.typ to a new name for a new exam."),
             "{out}"
         );
         assert_eq!(d.read("c/T/sortes.lock"), lock);
@@ -938,7 +938,7 @@ fn given_exam_requests_cannot_change() {
     );
     let out = d.fail(&["build", "c/T/quiz.typ"]);
     assert!(
-        out.contains("✗ quiz was given on 2020-01-01; its versions: can't change.\n    Undo the change, or copy quiz.typ to a new name for a new exam."),
+        out.contains("✘ quiz was given on 2020-01-01; its versions: can't change.\n    Undo the change, or copy quiz.typ to a new name for a new exam."),
         "{out}"
     );
     assert_eq!(d.read("c/T/sortes.lock"), lock);
@@ -990,7 +990,7 @@ fn unreadable_lock_in_another_term_stops_the_build() {
     let bad = d.path("c/W2026/sortes.lock");
     assert!(
         out.contains(&format!(
-            "✗ {} isn't a lock file this version of sortes can read",
+            "✘ {} isn't a lock file this version of sortes can read",
             bad.display()
         )),
         "{out}"
@@ -1022,7 +1022,7 @@ fn past_term_is_frozen_whatever_the_exam_file_says() {
     let lock = d.read("c/W2026/sortes.lock");
     std::fs::remove_dir_all(d.path("c/W2026/PDFs")).unwrap();
     let frozen = |stem: &str| {
-        format!("✓ {stem} is from a past term (W2027 is newer), so it stays as recorded. Its PDFs are in c/W2026/PDFs.")
+        format!("✔ {stem} is from a past term (W2027 is newer), so it stays as recorded. Its PDFs are in c/W2026/PDFs.")
     };
 
     // A fix to the key: no regrade, nothing rendered.
@@ -1096,7 +1096,7 @@ fn past_term_gets_no_new_exams() {
     let out = d.fail(&["build", "c/W2026/retake.typ"]);
     assert!(
         out.contains(
-            "✗ W2026 is a past term (W2027 is newer), so it can't get new exams.\n    Make new exams in W2027."
+            "✘ W2026 is a past term (W2027 is newer), so it can't get new exams.\n    Make new exams in W2027."
         ),
         "{out}"
     );
@@ -1125,7 +1125,7 @@ fn postponed_exam_is_upcoming_again() {
         out.contains("! quiz's date moved from 2020-01-01 to 2999-01-01; it's not given yet"),
         "{out}"
     );
-    assert!(out.contains("✓ Kept the draw in sortes.lock"), "{out}");
+    assert!(out.contains("✔ Kept the draw in sortes.lock"), "{out}");
 
     let after = d.lock("c/T/sortes.lock");
     assert_eq!(after["exams"]["quiz"]["date"], "2999-01-01");
@@ -1176,7 +1176,7 @@ fn seed_needs_redraw_once_drawn() {
     let lock = d.read("c/T/sortes.lock");
     let out = d.fail(&["build", "c/T/quiz.typ", "--seed", "8"]);
     assert!(
-        out.contains("✗ --seed only applies to a new draw; add --redraw to draw again with it."),
+        out.contains("✘ --seed only applies to a new draw; add --redraw to draw again with it."),
         "{out}"
     );
     assert_eq!(d.read("c/T/sortes.lock"), lock);
@@ -1200,7 +1200,7 @@ fn date_must_be_a_day() {
         );
         let out = d.fail(&["build", "c/T/quiz.typ"]);
         assert!(
-            out.contains("✗ date is the day of the exam, like date: \"2027-02-26\""),
+            out.contains("✘ date is the day of the exam, like date: \"2027-02-26\""),
             "{bad}: {out}"
         );
     }
