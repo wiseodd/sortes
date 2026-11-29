@@ -695,6 +695,14 @@ pub fn points(
         return Ok((out, None));
     };
     if open.is_empty() {
+        if !ids.is_empty() && (fixed - total).abs() > 1e-9 {
+            bail!(
+                "every question has its own points, and they add up to {}, not the exam's {}.\nChange points: to {}, or leave it out.",
+                fmt_points(fixed),
+                fmt_points(total),
+                fmt_points(fixed)
+            );
+        }
         return Ok((out, None));
     }
 
@@ -1511,6 +1519,25 @@ mod tests {
             err(points(&e, &draws, None)),
             "questions with their own points already add up to 12.5, more than the exam's 10"
         );
+    }
+
+    #[test]
+    fn own_points_below_the_total_are_an_error() {
+        let mut bank = section("a", "a", 2);
+        bank[0].points = Some(10.0);
+        bank[1].points = Some(5.0);
+        let e = exam(bank, vec![pick_req(&["a1", "a2"])], 1, Some(100.0));
+        let draws = vec![vec!["a1".into(), "a2".into()]];
+
+        assert_eq!(
+            err(points(&e, &draws, None)),
+            "every question has its own points, and they add up to 15, not the exam's 100.\nChange points: to 15, or leave it out."
+        );
+
+        // Matching the total is fine.
+        let mut e = e;
+        e.points = Some(15.0);
+        assert_eq!(points(&e, &draws, None).unwrap().0.len(), 2);
     }
 
     #[test]
