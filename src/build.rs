@@ -300,7 +300,12 @@ fn draw_exam(
 
     entry.key = entry.letters();
 
-    report_draw(f, exam, &entry, &outcome, seed)?;
+    let past_terms = past
+        .iter()
+        .filter_map(|p| p.label.split_once('/').map(|(term, _)| term))
+        .collect::<HashSet<_>>()
+        .len();
+    report_draw(f, exam, &entry, old, &outcome, past_terms, seed)?;
     report_edits(&edits);
 
     if let Some(old) = old {
@@ -326,8 +331,17 @@ fn draw_exam(
     Ok(entry)
 }
 
-/// The summary line, what was drawn, and the expected repeats from past terms.
-fn report_draw(f: &Files, exam: &Exam, entry: &Entry, outcome: &Outcome, seed: u64) -> Result<()> {
+/// The summary line, what was drawn and what it replaced, and the expected
+/// repeats from the `past_terms` past terms that count.
+fn report_draw(
+    f: &Files,
+    exam: &Exam,
+    entry: &Entry,
+    old: Option<&Entry>,
+    outcome: &Outcome,
+    past_terms: usize,
+    seed: u64,
+) -> Result<()> {
     let n = entry.ids().count();
     let total: f64 = entry.points.values().sum();
     let title = exam.title.clone().unwrap_or_else(|| f.stem.clone());
@@ -368,6 +382,24 @@ fn report_draw(f: &Files, exam: &Exam, entry: &Entry, outcome: &Outcome, seed: u
         ui::dim(&format!("(seed {seed})"))
     ));
 
+    if let Some(old) = old {
+        let ids = |e: &Entry, other: &Entry| -> Vec<String> {
+            let others: HashSet<&String> = other.ids().collect();
+            e.ids()
+                .filter(|id| !others.contains(id))
+                .map(|id| format!("<{id}>"))
+                .collect()
+        };
+        let (gone, added) = (ids(old, entry), ids(entry, old));
+        if !gone.is_empty() && !added.is_empty() {
+            ui::ok(&format!(
+                "Replaced {} with {}",
+                gone.join(", "),
+                added.join(", ")
+            ));
+        }
+    }
+
     let Some(expected) = outcome.expected else {
         return Ok(());
     };
@@ -390,14 +422,26 @@ fn report_draw(f: &Files, exam: &Exam, entry: &Entry, outcome: &Outcome, seed: u
         Some(m) => format!("the last {m} terms"),
     };
 
+    // Expected counts to one decimal, without a trailing ".0".
+    let round = |x: f64| fmt_points((x * 10.0).round() / 10.0);
+
     if outcome.over {
+        let about = round(expected);
+        let drawn = if about == "1" {
+            "drawn question is"
+        } else {
+            "drawn questions are"
+        };
         ui::note(&format!(
-            "About {expected:.1} of {n} questions are expected to repeat from {terms}, more than the {}% you allow. Write more questions, or remember fewer terms with memory:.{avoided}",
-            fmt_points(exam.repeats * 100.0)
+            "About {about} {drawn} expected to repeat from {terms}, more than the {} that {}% of {n} questions allows. Write more questions, or set memory: {} to count fewer past terms.{avoided}",
+            round(exam.repeats * n as f64),
+            fmt_points(exam.repeats * 100.0),
+            past_terms.saturating_sub(1)
         ));
     } else {
         ui::ok(&format!(
-            "{expected:.1} expected repeats from {terms}{avoided}"
+            "{} expected repeats from {terms}{avoided}",
+            round(expected)
         ));
     }
 
@@ -447,9 +491,10 @@ fn recorded_key(e: &Entry) -> Key {
 /// Which question numbers' answers changed, one message per version.
 fn key_changes(stem: &str, versions: usize, old: &Key, new: &Key, pdfs: &Path) -> Vec<String> {
     let mut out = Vec::new();
+    // A question without a letter (one line or a box) shows as "–".
     let show = |s: &String| {
         if s.is_empty() {
-            "written".to_string()
+            "–".to_string()
         } else {
             s.clone()
         }
@@ -689,7 +734,7 @@ mod tests {
         let new = key(&[("A", &["A", "C", "C", "B", "D"]), ("B", &["A", "B"])]);
         assert_eq!(
             key_changes("midterm", 2, &old, &new, pdfs),
-            ["Answer key changed in version A: 2 B→C, 4 written→B"]
+            ["Answer key changed in version A: 2 B→C, 4 –→B"]
         );
 
         let new = key(&[("A", &["A", "B", "C", "", "D", "A", "B"]), ("B", &["A"])]);
