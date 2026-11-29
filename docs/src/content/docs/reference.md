@@ -49,7 +49,7 @@ Every build then renders the PDFs into `<term>/PDFs/`:
 
 | Flag       | Description                                                                                                                       |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `--redraw` | Throw away the exam's draw and draw again. Not allowed once the exam is given.                                                    |
+| `--redraw` | Throw away the exam's draw and draw again. Not allowed once the exam is given, or once its term is frozen.                        |
 | `--seed N` | The seed for a new draw. Without it, sortes uses the exam's `seed:` or a random one. Once the exam is drawn, it needs `--redraw`. |
 
 The seed is saved in the lock, so you can always see which one made a draw.
@@ -265,8 +265,10 @@ exams/                  the course
 ```
 
 A term is any directory next to `bank.typ` with a `sortes.lock`.
-Terms are ordered by the dates of their exams, not by their names.
+A term starts on the earliest date of its exams.
 For an exam without `date:`, the day it was first drawn counts.
+Terms are ordered by when they start, not by their names.
+The terms that start before a term are its past terms.
 
 ### `sortes.lock`
 
@@ -363,6 +365,10 @@ After the exam's date, the exam is given, and it's frozen:
 
 The exam file still has to compile, since sortes reads its `date:` from it.
 
-Once a newer term starts, the earlier terms are frozen too.
-Building one of their exams changes nothing and renders nothing, whatever its date or file says.
-A new exam in a past term stops the build.
+A term is frozen once the date of an exam in a later term has passed.
+Until then, the term stays open, even if you have already built next term's exams.
+In a frozen term:
+
+- Building an exam renders nothing and changes nothing in the lock, even after edits to the bank or to the exam file, including its `date:`.
+- `--redraw` stops.
+- Building a new exam stops.
