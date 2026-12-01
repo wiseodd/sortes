@@ -475,7 +475,14 @@ fn sample(
             .filter(|q| !term.contains_key(&q.id) && !chosen.contains(&q.id))
             .collect();
         if open.len() < need {
-            return Err(too_few(req, &in_section, open.len(), need, term, &chosen));
+            return Err(too_few(
+                req,
+                &in_section,
+                open.len(),
+                &picked,
+                term,
+                &chosen,
+            ));
         }
 
         // Preferred questions first, each group in random order; avoided ones
@@ -527,18 +534,20 @@ fn sample(
     Ok((out, expected))
 }
 
-/// Why a section can't fill a draw, and the fix.
+/// Why a section can't fill a draw, and the fix. Questions the draw already
+/// `kept` count as available to it.
 fn too_few(
     req: &Request,
     in_section: &[&Question],
     open: usize,
-    need: usize,
+    kept: &[String],
     term: &HashMap<String, String>,
     chosen: &HashSet<String>,
 ) -> anyhow::Error {
-    let Request::Draw { section, .. } = req else {
+    let Request::Draw { section, n, .. } = req else {
         unreachable!()
     };
+    let open = open + kept.len();
 
     let mut why = Vec::new();
     let mut by_exam: BTreeMap<&str, usize> = BTreeMap::new();
@@ -552,7 +561,7 @@ fn too_few(
     }
     let taken = in_section
         .iter()
-        .filter(|q| chosen.contains(&q.id) && !term.contains_key(&q.id))
+        .filter(|q| chosen.contains(&q.id) && !term.contains_key(&q.id) && !kept.contains(&q.id))
         .count();
     if taken > 0 {
         why.push(format!("{taken} are elsewhere in this exam"));
@@ -564,10 +573,10 @@ fn too_few(
         format!(" ({})", why.join(", "))
     };
     anyhow!(
-        "<{section}> has {open} unused {}{why}; {} asks for {need}.\nWrite {} more, or draw fewer.",
+        "<{section}> has {open} unused {}{why}; {} asks for {n}.\nWrite {} more, or draw fewer.",
         plural(open, "question"),
         req.describe(),
-        need - open
+        n - open
     )
 }
 
@@ -1263,6 +1272,19 @@ mod tests {
             err(draw(&e, None, &term, &[], 1)),
             "<a> has 2 unused questions (7 are in final, 1 are elsewhere in this exam); #draw(<a>, 3) asks for 3.\n\
              Write 1 more, or draw fewer."
+        );
+    }
+
+    #[test]
+    fn too_few_counts_what_the_draw_already_holds() {
+        let e = exam(section("a", "a", 3), vec![draw_req("a", 2)], 1, None);
+        let old = build(&e, None, 1);
+
+        let grown = exam(section("a", "a", 3), vec![draw_req("a", 5)], 1, None);
+        assert_eq!(
+            err(draw(&grown, Some(&old), &none(), &[], 1)),
+            "<a> has 3 unused questions; #draw(<a>, 5) asks for 5.\n\
+             Write 2 more, or draw fewer."
         );
     }
 
