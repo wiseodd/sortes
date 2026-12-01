@@ -166,6 +166,8 @@
   }
 }
 
+#let _same-id(id) = "sortes: <" + id + "> is the ID of two questions; give one of them a new ID"
+
 /// A question. Its first argument is its ID, written as a label.
 ///
 /// A question is one of three forms:
@@ -254,6 +256,13 @@
     answer: written.at("body", default: none),
   )
   metadata(d)
+  // Exams catch this in _collect; the bank preview is where a TA sees it.
+  context {
+    let same = query(selector(metadata).before(here())).filter(m => (
+      type(m.value) == dictionary and m.value.at("sortes-tag", default: none) == "q" and m.value.id == name
+    ))
+    assert(same.len() < 2, message: _same-id(name))
+  }
   _render(d, points: points, show-id: true)
 }
 
@@ -280,7 +289,7 @@
       section = if e.has("label") { str(e.label) } else { none }
     } else {
       let d = e.value
-      assert(d.id not in qs, message: "sortes: <" + d.id + "> is the ID of two questions")
+      assert(d.id not in qs, message: _same-id(d.id))
       qs.insert(d.id, d + (section: section))
     }
   }

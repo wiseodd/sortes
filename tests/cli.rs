@@ -94,6 +94,22 @@ impl Dir {
         serde_json::from_str(&self.read(rel)).unwrap()
     }
 
+    /// Compile `file` with plain `typst`, as someone without sortes would.
+    fn typst_compile(&self, file: &str) -> Run {
+        let bin = std::env::var_os("SORTES_TYPST").unwrap_or_else(|| "typst".into());
+        let out = Command::new(bin)
+            .args(["compile", file])
+            .current_dir(&self.0)
+            .env("TYPST_PACKAGE_PATH", self.path("packages"))
+            .output()
+            .unwrap();
+
+        Run {
+            ok: out.status.success(),
+            err: String::from_utf8_lossy(&out.stderr).into_owned(),
+        }
+    }
+
     /// Run sortes in `cwd` (relative to the directory).
     fn run_in(&self, cwd: &str, args: &[&str]) -> Run {
         self.run_with(cwd, args, &[])
@@ -866,6 +882,35 @@ fn bank_mistakes_name_the_question_and_place() {
     let out = d.fail(&["build", "c/T/quiz.typ"]);
     assert!(
         out.contains("✘ <s> has 4 unused questions; #draw(<s>, 5) asks for 5.\n    Write 1 more, or draw fewer."),
+        "{out}"
+    );
+}
+
+#[test]
+fn a_duplicate_id_stops_the_bank_and_the_build() {
+    need_typst!();
+    let d = Dir::new();
+    let good = bank(&[("s", 4)]);
+    course(&d, &good, "T");
+    d.write("c/T/quiz.typ", &exam("", "#draw(<s>, 2)"));
+
+    let r = d.typst_compile("c/bank.typ");
+    assert!(r.ok, "{}", r.err);
+
+    // A copied question that kept its ID.
+    d.write("c/bank.typ", &good.replace("#q(<s3>)", "#q(<s2>)"));
+    let r = d.typst_compile("c/bank.typ");
+    assert!(!r.ok);
+    assert!(
+        r.err
+            .contains("sortes: <s2> is the ID of two questions; give one of them a new ID"),
+        "{}",
+        r.err
+    );
+
+    let out = d.fail(&["build", "c/T/quiz.typ"]);
+    assert!(
+        out.contains("✘ <s2> is the ID of two questions; give one of them a new ID"),
         "{out}"
     );
 }
