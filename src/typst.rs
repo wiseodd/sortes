@@ -1,47 +1,10 @@
-//! Talking to the `typst` binary and installing the bundled Typst package.
+//! Talking to the `typst` binary.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
-
-const PKG_VERSION: &str = env!("CARGO_PKG_VERSION");
-const PKG_FILES: &[(&str, &str)] = &[
-    ("typst.toml", include_str!("../typst/typst.toml")),
-    ("lib.typ", include_str!("../typst/lib.typ")),
-];
-
-/// Where Typst looks for `@local` packages.
-fn package_root() -> Result<PathBuf> {
-    if let Some(p) = std::env::var_os("TYPST_PACKAGE_PATH") {
-        return Ok(PathBuf::from(p));
-    }
-    let data = dirs::data_dir()
-        .context("couldn't find your data directory to install the Typst package")?;
-    Ok(data.join("typst").join("packages"))
-}
-
-/// Make sure `@local/sortes` matches this binary. Returns true if it wrote files.
-pub fn install_package() -> Result<bool> {
-    let dir = package_root()?
-        .join("local")
-        .join("sortes")
-        .join(PKG_VERSION);
-
-    let mut wrote = false;
-    for (name, text) in PKG_FILES {
-        let path = dir.join(name);
-        if std::fs::read_to_string(&path).ok().as_deref() != Some(*text) {
-            std::fs::create_dir_all(&dir)?;
-            std::fs::write(&path, text)
-                .with_context(|| format!("couldn't write {}", path.display()))?;
-            wrote = true;
-        }
-    }
-
-    Ok(wrote)
-}
 
 /// The project root to hand Typst: the nearest directory with a `typst.toml`
 /// (a course made by `sortes init`) or a `.git`, so exams can include
@@ -152,7 +115,8 @@ fn explain(exam: &Path, stderr: &[u8]) -> String {
         } else {
             l.strip_prefix("┌─ ")
         }?;
-        (!p.starts_with("@local/sortes")).then(|| p.to_string())
+        // Frames in packages (`@preview/sortes:...`) aren't yours to fix.
+        (!p.starts_with('@')).then(|| p.to_string())
     });
 
     match place {
@@ -167,7 +131,7 @@ mod tests {
 
     const V015: &str =
         "error: assertion failed: sortes: question <logit> has no choice marked #correct[...]
-    ┌─ @local/sortes:1.0.0/lib.typ:191:4
+    ┌─ @preview/sortes:0.1.0/lib.typ:191:4
     │
 191 │     assert(right.len() > 0, message: \"sortes: ...\")
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -180,7 +144,7 @@ mod tests {
 
     const V014: &str =
         "error: assertion failed: sortes: question <logit> has no choice marked #correct[...]
-    ┌─ @local/sortes:1.0.0/lib.typ:191:4
+    ┌─ @preview/sortes:0.1.0/lib.typ:191:4
     │
 191 │     assert(right.len() > 0, message: \"sortes: ...\")
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -206,16 +170,6 @@ help: error occurred in this call of function `q`
             explain(Path::new("midterm.typ"), raw.as_bytes()),
             format!("Typst couldn't compile midterm.typ:\n{}", raw.trim_end())
         );
-    }
-
-    #[test]
-    fn package_version_matches_everywhere() {
-        assert!(PKG_FILES[0]
-            .1
-            .contains(&format!("version = \"{PKG_VERSION}\"")));
-        let import = format!("#import \"@local/sortes:{PKG_VERSION}\": *");
-        assert!(include_str!("../templates/bank.typ").starts_with(&import));
-        assert!(include_str!("../tests/midterm.typ").starts_with(&import));
     }
 
     #[test]

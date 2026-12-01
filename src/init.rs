@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, Result};
 
 use crate::lock::{self, Lock};
-use crate::{typst, ui};
+use crate::ui;
 
 fn write_new(dir: &Path, name: &str, text: &str) -> Result<()> {
     let path = dir.join(name);
@@ -30,9 +30,6 @@ fn shown(p: &Path) -> String {
 
 pub fn course(dir: PathBuf) -> Result<()> {
     std::fs::create_dir_all(&dir)?;
-    if typst::install_package()? {
-        ui::ok("Installed the @local/sortes Typst package");
-    }
 
     write_new(&dir, "bank.typ", include_str!("../templates/bank.typ"))?;
     write_new(&dir, "typst.toml", include_str!("../templates/typst.toml"))?;
@@ -56,9 +53,6 @@ pub fn term(dir: PathBuf) -> Result<()> {
     }
 
     std::fs::create_dir_all(&dir)?;
-    if typst::install_package()? {
-        ui::ok("Installed the @local/sortes Typst package");
-    }
 
     let lock_path = dir.join(lock::FILE);
     if !lock_path.exists() {
@@ -70,4 +64,21 @@ pub fn term(dir: PathBuf) -> Result<()> {
     eprintln!("  Write this term's exams in {}/, then:", shown(&dir));
     eprintln!("    sortes build {}", shown(&dir.join("<exam>.typ")));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn templates_import_the_typst_package_version() {
+        let manifest = include_str!("../typst/typst.toml");
+        let version = manifest
+            .lines()
+            .find_map(|l| l.strip_prefix("version = \""))
+            .and_then(|v| v.strip_suffix('"'))
+            .unwrap();
+
+        let import = format!("#import \"@preview/sortes:{version}\": *");
+        assert!(include_str!("../templates/bank.typ").starts_with(&import));
+        assert!(include_str!("../tests/midterm.typ").starts_with(&import));
+    }
 }

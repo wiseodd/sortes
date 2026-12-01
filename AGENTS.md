@@ -21,15 +21,17 @@ and output, so treat both as stable.
     keeping printed choice orders through edits.
   - `lock.rs`: the `sortes.lock` format and `today()` (local date).
   - `typst.rs`: running `typst` (`typst eval` on 0.15, falling back to
-    `typst query` on 0.14), installing the bundled package, turning Typst
-    errors into short messages.
+    `typst query` on 0.14), turning Typst errors into short messages.
   - `testing.rs`: builders for unit tests.
-- `typst/`: the `@local/sortes` Typst package, embedded in the binary and
-  installed into the Typst package path on `init`, `term` and `build`. Its
-  version is the CLI's: `make version x.y.z` sets both.
+- `typst/`: the sortes Typst package, published on Typst Universe as
+  `@preview/sortes`. It has its own version, separate from the CLI's:
+  `make typst-version x.y.z` sets it and every import of it. A new version
+  reaches users through a PR to typst/packages. The CLI reads what the
+  package emits, so it has to keep working with published versions.
 - `templates/`: what `init` writes.
 - `tests/cli.rs`: end-to-end tests running the real binary and the real
-  `typst` on temporary courses, with `TYPST_PACKAGE_PATH` in a temp directory.
+  `typst` on temporary courses. Each has its own `TYPST_PACKAGE_PATH` holding
+  this repo's `typst/` as `@preview/sortes`, so Typst never downloads it.
   Without `typst` on PATH they skip; `SORTES_REQUIRE_TYPST=1` (set in CI)
   makes that a failure. They must pass with Typst 0.14.x and 0.15.x.
 - `docs/`: the docs site (Astro Starlight, built with Bun), deployed to
@@ -39,7 +41,8 @@ and output, so treat both as stable.
 ## Commands
 
 ```bash
-make version     # print the version; `make version 1.0.0` sets it everywhere
+make version     # print the CLI version; `make version 1.0.0` sets it
+make typst-version  # the same for the Typst package and its imports
 make check       # cargo fmt --check, clippy -D warnings, cargo test (the CI gate)
 make test        # cargo test
 make test TESTS=given_exam            # tests whose name contains given_exam
