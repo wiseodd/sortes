@@ -12,7 +12,6 @@ use crate::{typst, ui};
 
 pub fn run(exam_path: &Path, redraw: bool, seed: Option<u64>) -> Result<()> {
     let files = Files::of(exam_path)?;
-    typst::install_package()?;
 
     // The exam reads the lock, so it has to exist before Typst runs.
     let mut lock = match Lock::read(&files.lock)? {

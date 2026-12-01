@@ -1,5 +1,6 @@
 //! End-to-end tests: the real `sortes` binary and the real `typst` on temporary
-//! courses. Typst packages go to a temporary TYPST_PACKAGE_PATH.
+//! courses. Each course has its own TYPST_PACKAGE_PATH holding this repo's
+//! Typst package as `@preview/sortes`, so Typst never downloads it.
 //!
 //! Without `typst` on PATH the tests that need it skip, unless
 //! SORTES_REQUIRE_TYPST=1 (set in CI), which makes that a failure.
@@ -53,7 +54,12 @@ impl Dir {
         let path = std::env::temp_dir().join(name);
         let _ = std::fs::remove_dir_all(&path);
         std::fs::create_dir_all(&path).unwrap();
-        Dir(std::fs::canonicalize(path).unwrap())
+
+        let d = Dir(std::fs::canonicalize(path).unwrap());
+        let pkg = format!("packages/preview/sortes/{}", package_version());
+        d.write(&format!("{pkg}/typst.toml"), MANIFEST);
+        d.write(&format!("{pkg}/lib.typ"), include_str!("../typst/lib.typ"));
+        d
     }
 
     fn path(&self, rel: &str) -> PathBuf {
@@ -144,10 +150,26 @@ struct Run {
     err: String,
 }
 
+const MANIFEST: &str = include_str!("../typst/typst.toml");
+
+/// The version of this repo's Typst package.
+fn package_version() -> &'static str {
+    MANIFEST
+        .lines()
+        .find_map(|l| l.strip_prefix("version = \""))
+        .and_then(|v| v.strip_suffix('"'))
+        .unwrap()
+}
+
+/// The line that imports this repo's Typst package.
+fn import() -> String {
+    format!("#import \"@preview/sortes:{}\": *\n", package_version())
+}
+
 /// A bank with sections `(label, n)`: questions `<label>1`, `<label>2`, ...
 /// with four choices each, the right one at a position that varies.
 fn bank(sections: &[(&str, usize)]) -> String {
-    let mut out = String::from("#import \"@local/sortes:1.0.0\": *\n");
+    let mut out = import();
 
     for (s, n) in sections {
         out.push_str(&format!("\n= Section {s} <{s}>\n"));
@@ -174,7 +196,8 @@ const MIDTERM: &str = include_str!("midterm.typ");
 /// An exam file with these `sortes.with` settings and body.
 fn exam(settings: &str, body: &str) -> String {
     format!(
-        "#import \"@local/sortes:1.0.0\": *\n#show: sortes.with(\n  bank: include \"../bank.typ\",\n  lock: json(\"sortes.lock\"),\n  {settings}\n)\n{body}\n"
+        "{}#show: sortes.with(\n  bank: include \"../bank.typ\",\n  lock: json(\"sortes.lock\"),\n  {settings}\n)\n{body}\n",
+        import()
     )
 }
 
@@ -229,24 +252,16 @@ fn init_and_term_scaffold_a_course() {
     let d = Dir::new();
     let out = d.ok(&["init", "c"]);
     assert!(
-        out.contains("Installed the @local/sortes Typst package"),
-        "{out}"
-    );
-    assert!(
         out.contains("✔ bank.typ") && out.contains("✔ typst.toml"),
         "{out}"
     );
     assert!(out.contains("sortes term c/W2027"), "{out}");
-    assert_eq!(
-        d.read("packages/local/sortes/1.0.0/lib.typ"),
-        include_str!("../typst/lib.typ")
-    );
     assert_eq!(d.read("c/bank.typ"), include_str!("../templates/bank.typ"));
+    assert!(d.read("c/bank.typ").starts_with(&import()));
 
     d.write("c/bank.typ", "// mine\n");
     let out = d.ok(&["init", "c"]);
     assert!(out.contains("bank.typ already exists, left as is"), "{out}");
-    assert!(!out.contains("Installed"), "{out}");
     assert_eq!(d.read("c/bank.typ"), "// mine\n");
 
     // A term is a directory with an empty lock; its exams are yours to write.
@@ -259,6 +274,9 @@ fn init_and_term_scaffold_a_course() {
     );
     let files: Vec<_> = std::fs::read_dir(d.path("c/W2027")).unwrap().collect();
     assert_eq!(files.len(), 1);
+
+    // The Typst package comes from Typst Universe; sortes installs nothing.
+    assert!(!d.path("packages/local").exists());
 
     let out = d.fail(&["term", "elsewhere/W2027"]);
     assert!(
