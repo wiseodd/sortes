@@ -32,6 +32,7 @@
 #let blank(expect: none, body) = metadata(("sortes-tag": "blank", body: body, expect: expect))
 
 /// The model answer of a question answered in a box `height` tall.
+/// `height: none` prints no box, for answers written on separate paper.
 #let answer(height: 4cm, body) = metadata(("sortes-tag": "answer", body: body, height: height))
 
 #let _tagged(c) = {
@@ -143,6 +144,11 @@
             align(left + horizon, if sol and d.answer != none { text(fill: _blue, d.answer) }),
           ),
         )
+      } else if d.height == none {
+        if sol and d.answer not in (none, []) {
+          v(0.2em)
+          text(fill: _blue, d.answer)
+        }
       } else {
         v(0.2em)
         block(
@@ -227,6 +233,15 @@
       + "; give it one of: choices, a #blank, or an #answer",
   )
   let written = written.at(0, default: (:))
+  let height = written.at("height", default: 4cm)
+  assert(
+    height == none or type(height) in (length, ratio, relative),
+    message: "sortes: question <"
+      + name
+      + "> has #answer(height: "
+      + repr(height)
+      + "); give height a length like 6cm, or none for no box",
+  )
 
   if choices.len() > 0 {
     assert(right.len() > 0, message: "sortes: question <" + name + "> has no choice marked #correct[...]")
@@ -245,7 +260,7 @@
     kind: kind,
     points: points,
     form: if choices.len() > 0 { "choices" } else { written.at("sortes-tag", default: "answer") },
-    height: written.at("height", default: 4cm),
+    height: height,
     expect: written.at("expect", default: none),
     shuffle: shuffle,
     cols: cols,

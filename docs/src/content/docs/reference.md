@@ -138,13 +138,14 @@ Other questions don't count.
 - `#why[...]`: an explanation, shown under the question only in the solution PDFs.
 - `#blank[...]`: makes a one-line question. The print copy has a line labeled "Answer (on ONE line):". The solutions show the model answer on it.
 - `#answer[...]`: makes a question answered in a box. The solutions show the model answer in the box, which grows to fit it.
+  With `height: none` there's no box: the exam leaves no space, e.g., when students answer on separate paper, and the solutions show the model answer unframed.
 
 `why`, `blank` and `answer` go on their own line in the question, outside the list.
 
 | Command  | Option   | Default | Example                | Description                                                              |
 | -------- | -------- | ------- | ---------------------- | ------------------------------------------------------------------------ |
 | `blank`  | `expect` | none    | `expect: [a *number*]` | What to write, shown in the label: "Answer (a **number** on ONE line):". |
-| `answer` | `height` | `4cm`   | `height: 6cm`          | Height of the box in the print copy.                                     |
+| `answer` | `height` | `4cm`   | `height: 6cm`          | Height of the box in the print copy, or `none` for no box.               |
 
 ### Sections
 
