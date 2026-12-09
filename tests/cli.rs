@@ -993,7 +993,7 @@ fn strokes(svg: &str) -> usize {
 }
 
 #[test]
-fn an_answer_without_height_prints_no_box() {
+fn an_answer_with_height_none_prints_no_box() {
     need_typst!();
     let d = Dir::new();
     let one = |answer: &str| format!("{}#q(<x>)[\n  Explain.\n  {answer}\n]\n", import());
