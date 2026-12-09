@@ -110,6 +110,32 @@ impl Dir {
         }
     }
 
+    /// Compile `file` to SVG with plain `typst` in this mode ("print" or
+    /// "sol") and return the SVG.
+    fn typst_svg(&self, file: &str, mode: &str) -> String {
+        let bin = std::env::var_os("SORTES_TYPST").unwrap_or_else(|| "typst".into());
+        let svg = format!("{file}.svg");
+        let out = Command::new(bin)
+            .args([
+                "compile",
+                "--input",
+                &format!("sortes-mode={mode}"),
+                file,
+                &svg,
+            ])
+            .current_dir(&self.0)
+            .env("TYPST_PACKAGE_PATH", self.path("packages"))
+            .output()
+            .unwrap();
+
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        self.read(&svg)
+    }
+
     /// Run sortes in `cwd` (relative to the directory).
     fn run_in(&self, cwd: &str, args: &[&str]) -> Run {
         self.run_with(cwd, args, &[])
@@ -934,17 +960,78 @@ fn written_questions_take_one_line_or_a_box() {
 #q(<open>)[
   Explain subtraction.
 ]
+
+#q(<booklet>)[
+  Derive subtraction.
+  #answer(height: none)[Counting back.]
+]
+
+#q(<half>)[
+  Prove subtraction.
+  #answer(height: 50%)[By counting.]
+]
 ";
     course(&d, &(bank(&[("s", 2)]) + written), "T");
     d.write(
         "c/T/quiz.typ",
-        &exam("", "#pick(<short>, <long>, <open>, <s1>)"),
+        &exam(
+            "",
+            "#pick(<short>, <long>, <open>, <booklet>, <half>, <s1>)",
+        ),
     );
 
     d.ok(&["build", "c/T/quiz.typ"]);
     let lock = d.lock("c/T/sortes.lock");
-    assert_eq!(key(&lock, "quiz", "A")[..3], ["", "", ""]);
+    assert_eq!(key(&lock, "quiz", "A")[..5], ["", "", "", "", ""]);
+    assert!(d.path("c/T/PDFs/quiz.pdf").is_file());
     assert!(d.path("c/T/PDFs/quiz-sol.pdf").is_file());
+}
+
+/// How many stroked shapes an SVG page has.
+fn strokes(svg: &str) -> usize {
+    svg.matches("stroke=\"#").count()
+}
+
+#[test]
+fn an_answer_with_height_none_prints_no_box() {
+    need_typst!();
+    let d = Dir::new();
+    let one = |answer: &str| format!("{}#q(<x>)[\n  Explain.\n  {answer}\n]\n", import());
+    d.write("box.typ", &one("#answer[Model.]"));
+    d.write("none.typ", &one("#answer(height: none)[Model.]"));
+    d.write("empty.typ", &one("#answer(height: none)[]"));
+
+    assert_eq!(strokes(&d.typst_svg("box.typ", "print")), 1);
+    assert_eq!(strokes(&d.typst_svg("box.typ", "sol")), 1);
+    for f in ["none.typ", "empty.typ"] {
+        assert_eq!(strokes(&d.typst_svg(f, "print")), 0, "{f}");
+        assert_eq!(strokes(&d.typst_svg(f, "sol")), 0, "{f}");
+    }
+}
+
+#[test]
+fn an_answer_height_is_a_length_or_none() {
+    need_typst!();
+    let d = Dir::new();
+    let good = bank(&[("s", 2)]);
+    course(&d, &good, "T");
+    d.write("c/T/quiz.typ", &exam("", "#pick(<s1>)"));
+
+    for (height, shown) in [("\"none\"", "\"none\""), ("false", "false")] {
+        let text = format!("{good}\n#q(<long>)[\n  Explain.\n  #answer(height: {height})[x]\n]\n");
+        d.write("c/bank.typ", &text);
+        let out = d.fail(&["build", "c/T/quiz.typ"]);
+        assert!(
+            out.contains(&format!(
+                "✘ question <long> has #answer(height: {shown}); give height a length like 6cm, or none for no box"
+            )),
+            "{out}"
+        );
+        assert!(
+            out.contains(&format!("bank.typ:{}:", line_of(&text, "#q(<long>)"))),
+            "{out}"
+        );
+    }
 }
 
 #[test]
