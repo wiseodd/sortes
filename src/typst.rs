@@ -131,7 +131,7 @@ mod tests {
 
     const V015: &str =
         "error: assertion failed: sortes: question <logit> has no choice marked #correct[...]
-    ┌─ @preview/sortes:0.1.0/lib.typ:191:4
+    ┌─ @preview/sortes:0.2.0/lib.typ:191:4
     │
 191 │     assert(right.len() > 0, message: \"sortes: ...\")
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -144,7 +144,7 @@ mod tests {
 
     const V014: &str =
         "error: assertion failed: sortes: question <logit> has no choice marked #correct[...]
-    ┌─ @preview/sortes:0.1.0/lib.typ:191:4
+    ┌─ @preview/sortes:0.2.0/lib.typ:191:4
     │
 191 │     assert(right.len() > 0, message: \"sortes: ...\")
     │     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

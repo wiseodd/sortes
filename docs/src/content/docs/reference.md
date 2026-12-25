@@ -18,7 +18,7 @@ Creates the course directory `<course>` with two files:
 
 Files that already exist are left alone.
 
-`bank.typ` imports the sortes Typst package from Typst Universe as `@preview/sortes:0.1.0`.
+`bank.typ` imports the sortes Typst package from Typst Universe as `@preview/sortes:0.2.0`.
 Typst downloads it the first time it compiles the bank or an exam.
 
 ### `sortes term`
