@@ -43,7 +43,7 @@ The command `init` creates the course: `bank.typ` with a few example questions, 
 
 ## Typst package
 
-The bank and the exams import the sortes Typst package from [Typst Universe](https://typst.app/universe/package/sortes) as `@preview/sortes:0.1.0`.
+The bank and the exams import the sortes Typst package from [Typst Universe](https://typst.app/universe/package/sortes) as `@preview/sortes:0.2.0`.
 Typst downloads it the first time it compiles a file that imports it.
 
 Writing and previewing the bank needs only the package, not the `sortes` command.
@@ -55,7 +55,7 @@ See `bank.typ` for an example.
 The bank is one Typst file, `bank.typ`:
 
 ```typst
-#import "@preview/sortes:0.1.0": *
+#import "@preview/sortes:0.2.0": *
 
 = Supervised Learning and Regression <regression>
 
@@ -107,7 +107,7 @@ If a question that an exam used comes back under a new ID with exactly the same 
 If your course has a file of math macros, import it at the top of `bank.typ` as usual:
 
 ```typst
-#import "@preview/sortes:0.1.0": *
+#import "@preview/sortes:0.2.0": *
 #import "math_commands.typ": *
 ```
 
@@ -123,7 +123,7 @@ It uses your own template.
 sortes only prints the questions; the page, the header and the cover are yours.
 
 ```typst
-#import "@preview/sortes:0.1.0": *
+#import "@preview/sortes:0.2.0": *
 
 #show: sortes.with(
   bank: include "../bank.typ",
@@ -166,7 +166,7 @@ Explanation:
 To use a template you already have, apply it first, then sortes:
 
 ```typst
-#import "@preview/sortes:0.1.0": *
+#import "@preview/sortes:0.2.0": *
 #import "../template.typ": exam
 
 // Your own template

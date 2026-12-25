@@ -10,7 +10,7 @@ Install it with `brew install wiseodd/tap/sortes` or `uv tool install sortes`.
 ## Bank
 
 ```typst
-#import "@preview/sortes:0.1.0": *
+#import "@preview/sortes:0.2.0": *
 
 = Supervised Learning and Regression <regression>
 
@@ -39,8 +39,11 @@ The preview shows every question with its ID and the right answers marked.
 
 ## Exam
 
-```typst
-#import "@preview/sortes:0.1.0": *
+Save the bank above as `bank.typ` in the course directory.
+Put `midterm.typ` in the term directory alongside the `sortes.lock` file created by `sortes term`.
+
+```typst no-run
+#import "@preview/sortes:0.2.0": *
 
 #show: sortes.with(
   bank: include "../bank.typ",

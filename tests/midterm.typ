@@ -1,4 +1,4 @@
-#import "@preview/sortes:0.1.0": *
+#import "@preview/sortes:0.2.0": *
 
 #show: sortes.with(
   bank: include "../bank.typ",
